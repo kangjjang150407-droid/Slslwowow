@@ -1,5 +1,0 @@
-{
-  "private": true,
-  "description": "로컬 AI 반응 시험용. 게임 실행에는 필요 없다.",
-  "dependencies": { "node-llama-cpp": "^3.0.0" }
-}

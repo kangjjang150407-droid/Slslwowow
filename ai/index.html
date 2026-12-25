@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>파우스트 AI 시험</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+/* 게임과 분리된 시험 페이지 전용: 흑백 실험실 배경에 맞춘 어두운 색 */
+:root{color-scheme:dark;--wall:#161717;--ink:#e9e9e4;--paper:#161717;--soft:#2a2b2b;--red:#c8191e}
+body{height:100vh}
+header{background:#0b0b0b}
+main{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);width:100%;min-height:0}
+#stand{background:#0b0b0b url(img/lab.webp) 50% 100%/cover}
+#stand img{display:block;width:100%;height:100%;padding-top:16px;object-fit:contain;object-position:50% 100%}
+#desk{display:flex;flex-direction:column;gap:16px;padding:16px;overflow-y:auto;background:var(--paper)}
+button,input,select{border:2px solid #6b6c6a;background:var(--soft);color:var(--ink)}
+form,.row{display:flex;flex-wrap:wrap;gap:8px}
+input,select{flex:1 1 180px;min-height:44px;padding:8px 12px;border-radius:12px;font:16px 'Gowun Dodum',sans-serif}
+#load{border-color:var(--red);background:var(--red);color:#fff}
+p{margin:0}
+progress{width:100%;accent-color:var(--red)}
+#chat{flex:1 0 160px;overflow-y:auto;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+#chat li{max-width:85%;padding:10px 14px;border-radius:12px;background:var(--soft)}
+#chat .me{align-self:flex-end}
+#chat .ai{align-self:flex-start;background:var(--ink);color:#161717}
+@media(max-width:700px){body{height:auto}main{grid-template-rows:auto}#stand{position:sticky;top:0}main{grid-template-columns:minmax(0,1fr)}#stand{height:46vh;z-index:1;background-position:50% 40%}#stand img{object-fit:cover;object-position:50% 0}}
+</style>
+</head>
+<body>
+<header><h1>파우스트 AI 시험</h1></header>
+<main>
+  <div id="stand"><img alt=""></div>
+  <section id="desk">
+  <p>게임과 연결되지 않은 시험 페이지입니다. 모델은 처음 한 번 1GB 이상 내려받으니 와이파이에서 시작하세요.</p>
+  <div class="row"><select id="model" aria-label="AI 모델"></select><button id="load" type="button">AI 불러오기</button></div>
+  <progress id="progress" max="1" value="0" hidden></progress>
+  <p id="status" role="status"></p>
+  <div class="row" id="drugs"></div>
+  <ol id="chat" aria-live="polite"></ol>
+  <form id="form"><input id="text" maxlength="200" autocomplete="off" placeholder="파우스트에게 말 걸기" aria-label="파우스트에게 할 말"><button>말하기</button></form>
+  <small>림버스 컴퍼니(Project Moon)의 캐릭터를 빌린 비공식 팬 시험판이며, 대사는 AI가 만듭니다.</small>
+  </section>
+</main>
+<script src="../js/data.js"></script>
+<script src="../js/game.js"></script>
+<script src="faust.js"></script>
+<script src="reaction.js"></script>
+<script type="module">
+import { MODELS, loadEngine } from './engine.js';
+const $ = id => document.getElementById(id);
+const DOSE = 2;
+let state = Game.create();
+let chat = null;
+
+$('model').innerHTML = MODELS.map(m => `<option value="${m.id}">${m.name}, 메모리 ${m.memory}</option>`).join('');
+$('drugs').innerHTML = GameData.drugs.map(d => `<button type="button" data-drug="${d.id}">${d.name}</button>`).join('');
+
+// 표정이 바뀔 때 깜빡이지 않도록 미리 받아 둔다
+for (const name in Faust.stands) new Image().src = `img/${name}.webp`;
+function showStand(talking) {
+  const name = Faust.stand(state, talking);
+  const img = document.querySelector('#stand img');
+  img.src = `img/${name}.webp`;
+  img.alt = `파우스트, ${Faust.stands[name]}`;
+}
+
+function setBusy(busy) {
+  document.querySelectorAll('#drugs button, #form button, #text').forEach(e => { e.disabled = busy || !chat; });
+}
+function add(kind, text) {
+  const li = document.createElement('li');
+  li.className = kind;
+  li.textContent = text;
+  $('chat').append(li);
+  li.scrollIntoView({ block: 'nearest' });
+  return li;
+}
+async function ask(label, run) {
+  add('me', label);
+  const bubble = add('ai', '…');
+  setBusy(true);
+  const start = performance.now();
+  const { text, source } = await run();
+  bubble.textContent = text;
+  const seconds = ((performance.now() - start) / 1000).toFixed(1);
+  $('status').textContent = `${source === 'ai' ? 'AI 대사' : '고정 대사 (AI 답을 쓸 수 없었음)'}, ${seconds}초`;
+  setBusy(false);
+}
+
+$('load').addEventListener('click', async () => {
+  $('load').disabled = $('model').disabled = true;
+  $('progress').hidden = false;
+  $('status').textContent = '모델을 준비하고 있습니다.';
+  try {
+    const generate = await loadEngine($('model').value, value => {
+      $('progress').value = value;
+      $('status').textContent = `모델을 준비하고 있습니다. ${Math.round(value * 100)}%`;
+    });
+    // ?timeout=초 로 대기 시간을 늘려 느린 기기에서도 시험할 수 있다
+    const seconds = Number(new URLSearchParams(location.search).get('timeout')) || 15;
+    chat = Reaction.create(generate, { timeoutMs: seconds * 1000 });
+    $('status').textContent = '준비됐습니다. 약품을 고르거나 말을 걸어 보세요.';
+  } catch (e) {
+    console.error(e);
+    $('status').textContent = `불러오지 못했습니다. ${e.message}`;
+    $('load').disabled = $('model').disabled = false;
+  }
+  $('progress').hidden = true;
+  setBusy(false);
+});
+$('drugs').addEventListener('click', e => {
+  const id = e.target.dataset.drug;
+  if (!id) return;
+  if (state.over) state = Game.create(); // 기절한 뒤에는 새 실험체로 이어 간다
+  state = Game.inject(state, id, DOSE);
+  showStand(false);
+  ask(`${e.target.textContent} ${DOSE}칸 주입`, () => chat.inject(state));
+});
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const text = $('text').value.trim();
+  if (!text || !chat) return;
+  $('text').value = '';
+  showStand(true);
+  ask(text, () => chat.say(text));
+});
+showStand(false);
+setBusy(false);
+</script>
+</body>
+</html>
