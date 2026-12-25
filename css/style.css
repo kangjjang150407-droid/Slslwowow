@@ -159,6 +159,16 @@ small{display:block;font-size:13px}
 #cracks path.on{opacity:1}
 .audience #stand{filter:grayscale(1) brightness(.45);transition:filter 3s}
 @media(max-width:700px){#abno[data-id=crone]{bottom:20%;height:46%}#tale{font-size:16px;top:8px}}
+/* 야수는 네 발로 엎드려 울부짖는다. 상처를 입으면 주저앉는다 */
+#abno[data-id=beast]{z-index:1;left:1%;top:auto;bottom:6%;width:min(46%,390px);animation:none}
+#abno[data-id=beast] img{transform-origin:50% 100%;transition:rotate .6s,translate .6s;animation:sob 3s ease-in-out infinite}
+@keyframes sob{50%{transform:scale(1.01,1.04)}}
+.wounded #abno[data-id=beast] img{rotate:9deg;translate:0 9%;filter:brightness(.6) saturate(.7);animation-duration:1.2s}
+/* 찔린 야수가 쓰러져 사라지고, 파우스트가 서 있던 자리에 새로운 야수가 나타난다 */
+.cursed #stand{opacity:0;transition:opacity 1.2s .8s}
+#stage.cursed #abno[data-id=beast]{animation:inherit-curse 3s ease-in-out both}
+@keyframes inherit-curse{0%{left:1%;translate:0;opacity:1}35%{left:1%;translate:0 12%;opacity:0}36%{left:50%;translate:-50% 0;width:min(96%,620px);opacity:0}100%{left:50%;translate:-50% 0;width:min(96%,620px);opacity:1}}
+@media(max-width:700px){#abno[data-id=beast]{bottom:20%}}
 /* 건네받는 캔 */
 #cans{position:absolute;left:30%;top:46%;display:flex;gap:10px}
 .can{width:26px;height:46px;border:3px solid #0b0b0b;border-radius:6px;opacity:0;animation:give 1.2s ease-out}

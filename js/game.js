@@ -18,9 +18,10 @@ var Game = (function () {
       sleep: 0, // 잠든 뒤 영혼을 빼앗기기까지 남은 시간(초)
       shakes: 0, // 깨어나려면 더 깨워야 하는 횟수
       tale: 0, // 늙은 여인의 이야기를 들은 시간(초). 방을 나가면 0으로 돌아간다
+      wounds: 0, // 야수가 입은 상처. 남아 있을 때 또 찌르면 저주가 옮겨 온다
       care: 0, // 요정의 보살핌이 남은 시간(초)
       baptisms: 0, // 역병의사에게 받은 세례 횟수
-      end: null, // 'faint' 쓰러짐 | 'gone' 파도에 휩쓸림 | 'eaten' 요정에게 먹힘 | 'cocoon' 고치가 됨 | 'swallowed' 통째로 먹힘 | 'dreaming' 영혼을 빼앗김 | 'audience' 영원한 청중이 됨 | 'clear' 연구 완료 | 'whitenight' 백야 강림 (두개골만이 되돌릴 수 있다)
+      end: null, // 'faint' 쓰러짐 | 'gone' 파도에 휩쓸림 | 'eaten' 요정에게 먹힘 | 'cocoon' 고치가 됨 | 'swallowed' 통째로 먹힘 | 'dreaming' 영혼을 빼앗김 | 'audience' 영원한 청중이 됨 | 'cursed' 새로운 야수가 됨 | 'clear' 연구 완료 | 'whitenight' 백야 강림 (두개골만이 되돌릴 수 있다)
     };
   }
 
@@ -91,6 +92,9 @@ var Game = (function () {
     if (luredAt && state.stats.mood >= luredAt && (plan.near || plan === data.rest)) {
       return { ...state, stats: { ...state.stats, hp: 0 }, end: 'swallowed' };
     }
+    // 상처 입은 야수를 또 찌르면 야수가 죽고, 찌른 쪽이 새로운 야수가 된다
+    if (plan.stab && state.wounds) return { ...state, wounds: 0, end: 'cursed' };
+    const wounds = partner === 'beast' ? Number(Boolean(plan.stab)) : state.wounds;
     const brood = !nest ? state.brood : plan.clears ? 0 : Math.min(nest, state.brood + 1);
     const broken = state.stats.sanity <= 0; // 정신력이 바닥나면 체력 피해가 두 배
     const stats = { ...state.stats };
@@ -112,6 +116,7 @@ var Game = (function () {
       research,
       care,
       brood,
+      wounds,
       doze: hit ? 0 : doze,
       sleep: hit ? nap.seconds : 0,
       shakes: hit ? nap.shakes : 0,
@@ -167,7 +172,7 @@ var Game = (function () {
     const list = value => (Array.isArray(value) ? value : []);
     return {
       ...fresh,
-      ...numbers({ baptisms: 0, brood: 0, doze: 0, sleep: 0, shakes: 0, tale: 0, care: 0 }, saved),
+      ...numbers({ baptisms: 0, brood: 0, doze: 0, sleep: 0, shakes: 0, tale: 0, wounds: 0, care: 0 }, saved),
       stats: numbers(fresh.stats, saved.stats),
       research: numbers(fresh.research, saved.research),
       partner: abnormality(saved.partner) ? saved.partner : null,

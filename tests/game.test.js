@@ -16,7 +16,7 @@ test('실험하면 수치와 그 환상체의 연구도가 변하고 원래 상�
   const before = start('skull');
   const after = run(before, 'touch');
   assert.deepEqual(after.stats, { hp: 80, sanity: 76, mood: 50 });
-  assert.deepEqual(after.research, { skull: 25, shrimp: 0, doctor: 0, fairy: 0, spider: 0, lantern: 0, dream: 0, crone: 0 });
+  assert.deepEqual(after.research, { skull: 25, shrimp: 0, doctor: 0, fairy: 0, spider: 0, lantern: 0, dream: 0, crone: 0, beast: 0 });
   assert.deepEqual(after.log, [{ partner: 'skull', id: 'touch' }]);
   assert.equal(before.stats.hp, 100);
 });
@@ -49,9 +49,9 @@ test('정신력이 0이면 체력 피해가 두 배다', () => {
 });
 
 test('모든 환상체의 연구도를 채우면 완료다', () => {
-  const s = { ...start('skull'), research: { skull: 90, shrimp: 100, doctor: 100, fairy: 100, spider: 100, lantern: 100, dream: 100, crone: 100 } };
+  const s = { ...start('skull'), research: { skull: 90, shrimp: 100, doctor: 100, fairy: 100, spider: 100, lantern: 100, dream: 100, crone: 100, beast: 100 } };
   assert.equal(run(s, 'observe').end, 'clear');
-  assert.equal(run({ ...s, research: { skull: 90, shrimp: 99, doctor: 100, fairy: 100, spider: 100, lantern: 100, dream: 100, crone: 100 } }, 'observe').end, null);
+  assert.equal(run({ ...s, research: { skull: 90, shrimp: 99, doctor: 100, fairy: 100, spider: 100, lantern: 100, dream: 100, crone: 100, beast: 100 } }, 'observe').end, null);
 });
 
 test('환상체의 도움을 받으면 완료할 수 있다', () => {
@@ -71,6 +71,8 @@ test('환상체의 도움을 받으면 완료할 수 있다', () => {
   s = run(s, 'smell', 'smell', 'feed', 'smell', 'feed', 'observe', 'feed', 'feed');
   s = Game.meet(s, 'dream');
   for (let i = 0; i < 6; i++) s = rouse(run(s, 'rest', 'rest', 'whisper'));
+  s = Game.meet(s, 'beast');
+  s = run(s, 'stab', 'rest', 'rest', 'stab', 'rest', 'rest', 'stab', 'rest', 'rest', 'comfort');
   s = Game.meet(s, 'crone');
   s = run(s, 'creak', 'creak', 'creak', 'creak', 'creak', 'creak', 'creak', 'creak', 'creak');
   assert.equal(s.end, 'clear');
@@ -248,4 +250,13 @@ test('이야기를 듣다 정신력이 바닥나면 영원한 청중이 된다',
   assert.deepEqual([last.end, last.stats.sanity], ['audience', 0]);
   assert.equal(Game.meet(last, null), last);
   assert.equal(wait(last, 10), last);
+});
+
+test('상처 입은 야수를 연달아 찌르면 저주가 옮겨 오고, 다른 행동을 하면 아문다', () => {
+  const s = run(start('beast'), 'stab');
+  assert.deepEqual([s.wounds, s.stats.hp, s.research.beast, s.end], [1, 88, 28, null]);
+  assert.equal(run(s, 'stab').end, 'cursed');
+  for (const id of ['rest', 'observe', 'comfort']) assert.equal(run(s, id, 'stab').end, null);
+  // 방을 나갔다 와도 상처는 그대로다
+  assert.equal(run(Game.meet(run(Game.meet(s, 'skull'), 'observe'), 'beast'), 'stab').end, 'cursed');
 });

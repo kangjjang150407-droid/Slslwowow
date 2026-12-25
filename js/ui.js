@@ -84,6 +84,8 @@
     $('tale').hidden = !telling;
     $('tale').textContent = end === 'audience' ? story.ending : page ? story.lines[(page - 1) % story.lines.length] : story.opening;
     [...$('cracks').children].forEach((e, i) => e.classList.toggle('on', telling && (end === 'audience' || page > i * 2)));
+    $('stage').classList.toggle('cursed', end === 'cursed');
+    $('stage').classList.toggle('wounded', state.partner === 'beast' && state.wounds > 0);
     $('fairies').hidden = !care && end !== 'eaten';
     $('care-left').hidden = !care;
     $('care-left').textContent = `작은 요정들이 보살피는 중: ${care}초`;
@@ -146,6 +148,9 @@
     $('charge').textContent = `모인 빛: ${state.doze} / ${charge}`;
     $('story').hidden = partner !== 'crone';
     $('leave').disabled = locked;
+    $('curse').hidden = partner !== 'beast';
+    $('wounds').hidden = Boolean(end);
+    $('wounds').textContent = state.wounds ? '야수가 상처를 입었습니다. 지금 또 찌르면 안 됩니다.' : '야수의 상처는 아물어 있습니다.';
     $('lure').hidden = partner !== 'lantern';
     $('care').hidden = partner !== 'fairy';
     $('clinic').hidden = partner !== 'doctor';
