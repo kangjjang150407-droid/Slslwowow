@@ -135,10 +135,14 @@ class MainActivity : Activity() {
         fun info() = JSONObject()
             .put("version", files.updateName ?: BuildConfig.VERSION_NAME)
             .put("updated", files.updateName != null)
+            .put("fast", ai.fast)
             .put("models", ai.describe()).toString()
 
         @JavascriptInterface
         fun ready() { opened = true; web.removeCallbacks(giveUpUpdate) }
+
+        @JavascriptInterface
+        fun setAiFast(fast: Boolean) { ai.fast = fast }
 
         @JavascriptInterface
         fun loadAi(id: String) = ai.load(id)

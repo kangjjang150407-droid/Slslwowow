@@ -3,6 +3,7 @@ package com.serumlab.game
 import android.app.DownloadManager
 import android.content.Context
 import android.net.Uri
+import android.os.Process
 import android.os.SystemClock
 import com.google.ai.edge.litertlm.Backend
 import org.json.JSONArray
@@ -16,12 +17,12 @@ class AiManager(private val context: Context, private val send: (JSONObject) -> 
 
     private val models = listOf(
         Model(
-            "gemma-4-e2b", "고품질 (Gemma 4)",
+            "gemma-4-e2b", "추천 (Gemma 4)",
             "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm",
             2_481_831_936,
         ),
         Model(
-            "qwen2.5-1.5b", "가벼움 (Qwen2.5)",
+            "qwen2.5-1.5b", "작은 용량, 느림 (Qwen2.5)",
             "https://huggingface.co/litert-community/Qwen2.5-1.5B-Instruct/resolve/main/Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.litertlm",
             1_597_922_856,
         ),
@@ -29,7 +30,10 @@ class AiManager(private val context: Context, private val send: (JSONObject) -> 
 
     private val folder = context.getExternalFilesDir("models")
     private val prefs = context.getSharedPreferences("ai", Context.MODE_PRIVATE)
-    private val worker = Executors.newSingleThreadExecutor()
+    // 화면보다 조금 낮은 우선순위. AI 엔진이 만드는 스레드도 이 값을 물려받아 화면이 먼저 그려진다
+    private val worker = Executors.newSingleThreadExecutor { task ->
+        Thread { Process.setThreadPriority(BELOW_SCREEN); task.run() }
+    }
 
     @Volatile private var ai: LocalAi? = null
     @Volatile private var newest = 0
@@ -43,6 +47,11 @@ class AiManager(private val context: Context, private val send: (JSONObject) -> 
         JSONObject().put("id", it.id).put("name", it.name)
             .put("size", "%.1fGB".format(it.bytes / 1e9)).put("downloaded", isReady(it))
     })
+
+    /** 켜면 GPU 로 돌린다. 답은 빠를 수 있지만 화면도 GPU 로 그리므로 끊길 수 있다. */
+    var fast: Boolean
+        get() = prefs.getBoolean(FAST, false)
+        set(value) = prefs.edit().putBoolean(FAST, value).apply()
 
     fun load(id: String) {
         val model = models.find { it.id == id } ?: return
@@ -64,17 +73,19 @@ class AiManager(private val context: Context, private val send: (JSONObject) -> 
         val path = file(model).path
         val cache = context.cacheDir.path
         // 일부 기기는 GPU 를 준비하다 앱이 통째로 꺼진다. 그런 적이 있으면 다음부터는 CPU 만 쓴다
-        if (!prefs.getBoolean(GPU_FAILED, false)) {
+        if (fast && !prefs.getBoolean(GPU_FAILED, false)) {
             prefs.edit().putBoolean(GPU_FAILED, true).commit()
             val gpu = runCatching {
-                LocalAi(path, cache, Backend.GPU()).also { it.generate(listOf("system" to "짧게 답한다.", "user" to "안녕?")) }
+                LocalAi(path, cache, Backend.GPU()).also { it.generate(listOf("system" to "짧게 답한다."), listOf("user" to "안녕?")) }
             }.getOrNull()
             if (gpu != null) {
                 prefs.edit().putBoolean(GPU_FAILED, false).commit()
                 return gpu
             }
         }
-        return LocalAi(path, cache, Backend.CPU())
+        // 코어를 다 쓰면 화면을 그릴 코어가 남지 않는다
+        val threads = (Runtime.getRuntime().availableProcessors() / 2 - 1).coerceIn(2, 3)
+        return LocalAi(path, cache, Backend.CPU(threads))
     }
 
     private fun download(model: Model) {
@@ -130,7 +141,9 @@ class AiManager(private val context: Context, private val send: (JSONObject) -> 
                 val turns = (0 until list.length()).map {
                     list.getJSONObject(it).run { getString("role") to getString("content") }
                 }
-                val text = if (id <= canceled) null else ai?.generate(turns)
+                // 화면이 표시해 준 배역 설정은 한 번만 읽고 재사용한다
+                val fixed = (0 until list.length()).count { list.getJSONObject(it).optBoolean("fixed") }.coerceAtLeast(1)
+                val text = if (id <= canceled) null else ai?.generate(turns.take(fixed), turns.drop(fixed))
                 if (text == null || id <= canceled) answer.put("error", "취소됨") else answer.put("text", text)
             } catch (e: Throwable) {
                 answer.put("error", e.message ?: e.javaClass.simpleName)
@@ -156,5 +169,7 @@ class AiManager(private val context: Context, private val send: (JSONObject) -> 
 
     private companion object {
         const val GPU_FAILED = "gpu-failed"
+        const val FAST = "fast"
+        const val BELOW_SCREEN = 5 // 10 이상이면 느린 코어로만 밀려난다
     }
 }

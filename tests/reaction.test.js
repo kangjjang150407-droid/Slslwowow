@@ -44,3 +44,19 @@ test('앞선 실험과 대화를 기억한다', async () => {
   await chat.say('기억나?');
   assert.ok(!seen.some(m => m.content.includes('두개골을 관찰')));
 });
+
+test("가리키는 '저'는 받아들이고 자신을 낮춘 '저'는 거른다", () => {
+  assert.equal(Reaction.clean('저 구조물은 흥미롭군요.'), '저 구조물은 흥미롭군요.');
+  assert.equal(Reaction.clean('예상 범위 내의 현상입니다.'), '예상 범위 내의 현상입니다.');
+  assert.equal(Reaction.clean('저는 괜찮습니다.'), null);
+  assert.equal(Reaction.clean('제 몸은 멀쩡합니다.'), null);
+});
+
+test('메시지 앞쪽의 배역 설정은 대화가 쌓여도 그대로다', async () => {
+  const seen = [];
+  const chat = Reaction.create(async m => { seen.push(m); return '흥미롭군요.'; });
+  await chat.say('안녕?');
+  await chat.say('뭐 해?');
+  assert.deepEqual(seen[0].slice(0, Reaction.FIXED), seen[1].slice(0, Reaction.FIXED));
+  assert.equal(seen[0].length, Reaction.FIXED + 1);
+});

@@ -19,6 +19,16 @@
 
   $('fairies').innerHTML = '<i><img src="img/fairy.webp" alt=""></i>'.repeat(5);
 
+  // 환상체를 잠깐 빛나게 한다. 빛 번짐은 그리기 무거워서 켜 두지 않는다
+  let glowTimer = 0;
+  function glow(kind) {
+    clearTimeout(glowTimer);
+    $('abno').classList.remove('true', 'false');
+    void $('abno').offsetWidth; // 같은 연출을 처음부터 다시 재생
+    $('abno').classList.add(kind);
+    glowTimer = setTimeout(() => $('abno').classList.remove(kind), 2000);
+  }
+
   // AI 가 켜져 있으면 AI 대사를, 아니면 고정 대사를 보여 준다
   async function speak(fixed, ask, isTalk = false) {
     const mine = ++turn;
@@ -167,9 +177,7 @@
   $('baptize').addEventListener('click', () => {
     if (timer || state.end) return;
     state = Game.baptize(state);
-    $('abno').classList.remove('true', 'false');
-    void $('abno').offsetWidth;
-    $('abno').classList.add('true');
+    glow('true');
     if (state.end) preach();
     else speak(Character.lines.baptize, chat => chat.event('역병의사의 세례를 받고 상처와 통증이 사라졌다.', state, Character.lines.baptize));
   });
@@ -188,9 +196,7 @@
     const { state: next, result } = Game.confess(state, sin.id);
     if (!result) return;
     state = next;
-    $('abno').classList.remove('true', 'false');
-    void $('abno').offsetWidth; // 같은 연출을 처음부터 다시 재생
-    $('abno').classList.add(result);
+    glow(result);
     if (result === 'false') {
       const chat = App.chat();
       if (chat) chat.forget();

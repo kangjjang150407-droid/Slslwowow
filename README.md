@@ -40,6 +40,8 @@ cd android && ./gradlew assembleDebug
 
 앱의 "AI 켜기"를 누르면 모델을 처음 한 번 와이파이로 내려받고, 그 뒤로는 인터넷 없이 휴대폰 안에서 대사를 만듭니다. 엔진은 LiteRT-LM입니다.
 
+기본은 화면이 끊기지 않도록 CPU 일부만 씁니다. "답변 속도 우선"을 켜면 GPU를 쓰며, 기기에 따라 답이 빨라지는 대신 화면이 끊길 수 있습니다.
+
 - `ai/faust.js`: 성격, 말투, 예시 대사 (말투를 바꾸려면 `examples`를 고칩니다)
 - `ai/reaction.js`: AI에게 상황을 전달하고, 배역에서 벗어난 답을 거르는 규칙
 - `android/.../LocalAi.kt`, `AiManager.kt`: 휴대폰의 AI 엔진과 모델 내려받기

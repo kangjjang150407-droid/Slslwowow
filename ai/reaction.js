@@ -6,7 +6,7 @@ var Reaction = (function () {
   const persona = node ? require('./faust.js') : Faust;
   const { lines } = node ? require('../js/character.js') : Character;
   const MAX_LENGTH = 90;
-  const MAX_TURNS = 4; // 기억하는 최근 대화 수. 길면 느려지고 작은 모델은 산만해진다
+  const MAX_TURNS = 2; // 기억하는 최근 대화 수. 길면 느려지고 작은 모델은 산만해진다
 
   // 작은 모델은 숫자보다 말로 된 상태를 훨씬 잘 이해한다
   function describe({ hp, sanity, mood }) {
@@ -33,10 +33,14 @@ var Reaction = (function () {
     if (!/^[가-힣0-9\s.,!?…~%'‘’·-]+$/.test(result)) return null;
     // 존댓말이 아니거나 자신을 나/저로 부르면 파우스트가 아니다
     if (!sentences.every(s => /(요|다|까|죠|오)[.!?…]+$/.test(s))) return null;
-    if (/(^|\s)(나|저|내|제)(는|가|를|의|도|에게)?(?=[\s,.])/.test(result)) return null;
+    // '저 구조물', '범위 내의'처럼 자신을 뜻하지 않는 말은 받아들인다
+    if (/(^|\s)((나|저|내|제)(는|가|를|도|에게)|(나|저)의|나|내|제)(?=[\s,.])/.test(result)) return null;
     if (persona.examples.some(([, said]) => said === result)) return null;
     return result;
   }
+
+  const pairs = list => list.flatMap(([u, a]) => [{ role: 'user', content: u }, { role: 'assistant', content: a }]);
+  const FIXED = 1 + persona.examples.length * 2; // 메시지 앞쪽에서 늘 같은 배역 설정의 개수
 
   // generate(messages, signal) => Promise<string> : 어떤 로컬 AI 엔진이든 이 모양으로 끼운다
   function create(generate, { timeoutMs = 15000, tries = 2 } = {}) {
@@ -44,9 +48,7 @@ var Reaction = (function () {
 
     async function reply(user, fallback) {
       const messages = [
-        { role: 'system', content: persona.system },
-        ...[...persona.examples, ...turns].flatMap(([u, a]) => [
-          { role: 'user', content: u }, { role: 'assistant', content: a }]),
+        { role: 'system', content: persona.system }, ...pairs(persona.examples), ...pairs(turns),
         { role: 'user', content: user },
       ];
       const stop = new AbortController();
@@ -81,6 +83,6 @@ var Reaction = (function () {
     };
   }
 
-  return { create, clean };
+  return { create, clean, FIXED };
 })();
 if (typeof module !== 'undefined') module.exports = Reaction;

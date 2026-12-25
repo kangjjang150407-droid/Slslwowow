@@ -6,6 +6,7 @@ var App = (function () {
   const waiting = new Map(); // 답을 기다리는 AI 요청
   let nextId = 0;
   let chat = null;
+  let lastState = '';
   let onChange = () => {};
 
   function generate(messages, signal) {
@@ -13,7 +14,7 @@ var App = (function () {
     return new Promise((resolve, reject) => {
       waiting.set(id, { resolve, reject });
       signal.addEventListener('abort', () => native.cancelAi(), { once: true });
-      native.generate(id, JSON.stringify(messages));
+      native.generate(id, JSON.stringify(messages.map((m, i) => (i < Reaction.FIXED ? { ...m, fixed: true } : m))));
     });
   }
 
@@ -28,7 +29,9 @@ var App = (function () {
       $('ai-load').disabled = $('ai-model').disabled = busy;
       if (state === 'ready') chat = Reaction.create(generate, { timeoutMs: 45000 });
       if (state === 'error') chat = null;
-      onChange();
+      // 내려받는 동안에는 1초마다 오므로 상태가 바뀔 때만 게임 화면을 다시 그린다
+      if (state !== lastState) onChange();
+      lastState = state;
     },
     answer({ id, text, error }) {
       const request = waiting.get(id);
@@ -48,6 +51,14 @@ var App = (function () {
     $('ai-model').innerHTML = info.models.map(m =>
       `<option value="${m.id}">${m.name}, ${m.downloaded ? '받아 둠' : m.size}</option>`).join('');
     $('ai-load').addEventListener('click', () => { chat = null; onChange(); native.loadAi($('ai-model').value); });
+    if ('fast' in info) {
+      $('ai-fast-row').hidden = false;
+      $('ai-fast').checked = info.fast;
+      $('ai-fast').addEventListener('change', e => {
+        native.setAiFast(e.target.checked);
+        if (chat) $('ai-status').textContent = 'AI를 다시 켜면 적용됩니다.';
+      });
+    }
     $('app-version').textContent = `현재 버전 ${info.version}${info.updated ? ' (JSON으로 업데이트됨)' : ''}`;
     $('update-reset').hidden = !info.updated;
     $('update-pick').addEventListener('click', () => native.pickUpdate());
