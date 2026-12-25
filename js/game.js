@@ -13,13 +13,15 @@ var Game = (function () {
       // 실제로 한 일. 기억(log)을 잃어도 남아서 고해의 참거짓을 가린다
       deeds: { done: [], lowestHp: 100 },
       confessed: [],
-      end: null, // 'faint' 쓰러짐 | 'gone' 파도에 휩쓸림 | 'clear' 연구 완료
+      baptisms: 0, // 역병의사에게 받은 세례 횟수
+      end: null, // 'faint' 쓰러짐 | 'gone' 파도에 휩쓸림 | 'clear' 연구 완료 | 'whitenight' 백야 강림 (두개골만이 되돌릴 수 있다)
     };
   }
 
-  // id 가 null 이면 돌려보낸다
+  // id 가 null 이면 돌려보낸다. 백야가 강림했을 때 두개골을 부르면 백야가 처치되고 파우스트가 돌아온다
   function meet(state, id) {
     if (id !== null && !abnormality(id)) throw new Error('알 수 없는 환상체: ' + id);
+    if (state.end === 'whitenight' && id === 'skull') return { ...state, partner: id, baptisms: 0, end: null };
     return state.end ? state : { ...state, partner: id };
   }
 
@@ -77,6 +79,16 @@ var Game = (function () {
     return { state: { ...state, stats }, cans };
   }
 
-  return { create, meet, experiment, findExperiment, confess, takeCan };
+  // 세례 받기. 정해진 횟수에 이르면 백야가 나타나고, 마주한 정신은 무너진다
+  function baptize(state) {
+    if (state.end || state.partner !== 'doctor') return state;
+    const { hp, sanity, limit } = abnormality('doctor').baptism;
+    const baptisms = state.baptisms + 1;
+    if (baptisms >= limit) return { ...state, baptisms, stats: { ...state.stats, sanity: 0 }, end: 'whitenight' };
+    const stats = { ...state.stats, hp: clamp(state.stats.hp + hp), sanity: clamp(state.stats.sanity + sanity) };
+    return { ...state, baptisms, stats };
+  }
+
+  return { create, meet, experiment, findExperiment, confess, takeCan, baptize };
 })();
 if (typeof module !== 'undefined') module.exports = Game;

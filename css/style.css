@@ -56,6 +56,23 @@ small{display:block;font-size:13px}
 /* 새우는 떠다니지 않고 바닥에 서 있다 */
 #abno[data-id=shrimp]{top:auto;bottom:3%;height:62%;width:auto;animation:none}
 #abno[data-id=shrimp] img{width:auto;height:100%;animation:none}
+#abno[data-id=doctor]{top:auto;bottom:3%;height:56%;width:auto;animation:none}
+#abno[data-id=doctor] img{width:auto;height:100%;animation:none}
+/* 백야 강림: 백야가 뒤에서 떠오르고 앞에 사도가 선다 */
+#abno[data-id=whitenight]{left:50%;top:2%;width:min(78%,560px);margin-left:max(-39%,-280px);filter:drop-shadow(0 0 40px #ffe9b0)}
+#abno[data-id=whitenight] img{animation:rise 3s ease-out}
+.whitenight #figure{height:56%;aspect-ratio:1}
+.whitenight #stand{object-fit:contain;animation:rise 1.5s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(12%) scale(.9);filter:brightness(4)}}
+/* 두개골이 빛나며 백야를 처치한다 */
+#savior{display:none;position:absolute;z-index:2;left:50%;top:10%;height:60%;translate:-50% 0}
+.slaying #savior{display:block;animation:savior 2.4s ease-in both}
+@keyframes savior{0%{opacity:0;transform:scale(.5)}35%{opacity:1;transform:none;filter:drop-shadow(0 0 20px #fff3c4)}100%{transform:scale(1.15);filter:brightness(1.5) drop-shadow(0 0 70px #fff3c4)}}
+#stage.slaying #abno,#stage.slaying #stand{animation:slain 2.4s ease-in both}
+@keyframes slain{45%{opacity:1;filter:none}85%,100%{opacity:0;filter:brightness(6)}}
+.slaying::after{content:'';position:absolute;inset:0;z-index:1;background:radial-gradient(circle,#fff8dd,#fff3c400 75%);animation:holy 2.4s ease-in both}
+@keyframes holy{0%,40%{opacity:0}100%{opacity:1}}
+#stage.slaying #message{z-index:3}
 /* 건네받는 캔 */
 #cans{position:absolute;left:30%;top:46%;display:flex;gap:10px}
 .can{width:26px;height:46px;border:3px solid #0b0b0b;border-radius:6px;opacity:0;animation:give 1.2s ease-out}

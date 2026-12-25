@@ -19,6 +19,7 @@
       <img id="stand" alt="">
     </div>
     <div id="cans" aria-hidden="true"></div>
+    <img id="savior" src="img/skull.webp" alt="">
     <div id="wave" aria-hidden="true"></div>
     <p id="message" role="status"></p>
   </section>
@@ -41,6 +42,12 @@
       <h2>캔 음료</h2>
       <p>체력이 모자라면 정신력을 채우는 붉은 캔을, 정신력이 모자라면 체력을 채우는 보라색 캔을 줍니다. 둘 다 가득할 때는 받지 마세요.</p>
       <button id="take-can" type="button">캔 받기</button>
+    </section>
+    <section id="clinic" hidden>
+      <h2>세례</h2>
+      <p>역병의사의 세례는 체력과 정신력을 크게 회복시킵니다. 다만 몇 번이나 받았는지 잊지 마세요.</p>
+      <button id="baptize" type="button">세례 받기</button>
+      <p id="baptisms"></p>
     </section>
     <section id="talk" hidden>
       <form id="talk-form"><input id="talk-text" maxlength="200" autocomplete="off" placeholder="파우스트에게 말 걸기" aria-label="파우스트에게 할 말"><button>말하기</button></form>

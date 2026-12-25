@@ -14,7 +14,7 @@ test('실험하면 수치와 그 환상체의 연구도가 변하고 원래 상�
   const before = start('skull');
   const after = run(before, 'touch');
   assert.deepEqual(after.stats, { hp: 80, sanity: 76, mood: 50 });
-  assert.deepEqual(after.research, { skull: 25, shrimp: 0 });
+  assert.deepEqual(after.research, { skull: 25, shrimp: 0, doctor: 0 });
   assert.deepEqual(after.log, [{ partner: 'skull', id: 'touch' }]);
   assert.equal(before.stats.hp, 100);
 });
@@ -47,9 +47,9 @@ test('정신력이 0이면 체력 피해가 두 배다', () => {
 });
 
 test('모든 환상체의 연구도를 채우면 완료다', () => {
-  const s = { ...start('skull'), research: { skull: 90, shrimp: 100 } };
+  const s = { ...start('skull'), research: { skull: 90, shrimp: 100, doctor: 100 } };
   assert.equal(run(s, 'observe').end, 'clear');
-  assert.equal(run({ ...s, research: { skull: 90, shrimp: 99 } }, 'observe').end, null);
+  assert.equal(run({ ...s, research: { skull: 90, shrimp: 99, doctor: 100 } }, 'observe').end, null);
 });
 
 test('환상체의 도움을 받으면 완료할 수 있다', () => {
@@ -59,6 +59,8 @@ test('환상체의 도움을 받으면 완료할 수 있다', () => {
   s = run(s, 'touch', 'observe');
   s = Game.meet(s, 'shrimp');
   for (let i = 0; i < 4; i++) s = run(Game.takeCan(s).state, 'analyze');
+  s = Game.meet(s, 'doctor');
+  for (let i = 0; i < 4; i++) s = run(Game.baptize(s), 'feather');
   assert.equal(s.end, 'clear');
 });
 
@@ -107,7 +109,27 @@ test('상태에 맞는 스탠딩을 고르고 그림 파일이 모두 있다', (
   assert.equal(Character.stand(withStats(start('skull'), { hp: 30 })), 'pain');
   assert.equal(Character.stand(withStats(start('skull'), { sanity: 10 })), 'worn');
   assert.equal(Character.stand({ ...start('skull'), end: 'clear' }), 'laugh');
-  for (const name of [...Object.keys(Character.stands), ...Data.abnormalities.map(a => a.id)]) {
+  for (const name of [...Object.keys(Character.stands), ...Data.abnormalities.map(a => a.id), 'whitenight']) {
     assert.ok(fs.existsSync(`${__dirname}/../img/${name}.webp`), name);
   }
+});
+
+test('세례는 회복시키지만 열두 번째에 백야가 나타나 끝난다', () => {
+  let s = withStats(start('doctor'), { hp: 30, sanity: 30 });
+  s = Game.baptize(s);
+  assert.deepEqual([s.stats.hp, s.stats.sanity, s.baptisms], [55, 45, 1]);
+  for (let i = 0; i < 10; i++) s = Game.baptize(s);
+  assert.deepEqual([s.baptisms, s.end], [11, null]);
+  // 다른 환상체를 만나고 와도 횟수는 이어진다
+  s = Game.baptize(Game.meet(Game.meet(s, 'skull'), 'doctor'));
+  assert.deepEqual([s.end, s.stats.sanity, Character.stand(s)], ['whitenight', 0, 'apostle']);
+  assert.equal(Game.baptize(s), s);
+  assert.equal(Game.meet(s, 'shrimp'), s);
+  // 두개골에게 가면 백야가 처치되고 이어서 실험할 수 있다
+  const back = Game.meet(s, 'skull');
+  assert.deepEqual([back.end, back.partner, back.baptisms, back.stats.hp], [null, 'skull', 0, s.stats.hp]);
+  assert.notEqual(Character.stand(back), 'apostle');
+  assert.deepEqual(back.research, s.research);
+  assert.equal(run(back, 'observe').research.skull, 10);
+  assert.equal(Game.baptize(start('skull')).baptisms, 0);
 });

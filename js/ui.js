@@ -2,6 +2,7 @@
 {
   const $ = id => document.getElementById(id);
   const WORK_MS = 700; // 실험 연출 시간 (css 의 approach 애니메이션과 동일)
+  const SLAY_MS = 2400; // 두개골이 백야를 처치하는 연출 시간 (css 의 savior 애니메이션과 동일)
   const { abnormalities } = GameData;
   const { sins } = abnormalities.find(a => a.id === 'skull');
   let state = Game.create();
@@ -46,26 +47,32 @@
     $('stand').alt = `${Character.name}, ${Character.stands[stand]}`;
     $('stage').classList.toggle('over', end === 'faint');
     $('stage').classList.toggle('gone', end === 'gone');
+    $('stage').classList.toggle('whitenight', end === 'whitenight');
     $('message').textContent = line;
 
     const abno = abnormalities.find(a => a.id === partner);
     $('abno').hidden = $('lab').hidden = !abno;
-    $('abno').dataset.id = partner || '';
+    const image = end === 'whitenight' ? end : partner; // 역병의사는 백야로 변한다
+    $('abno').dataset.id = image || '';
     if (abno) {
-      $('abno').firstElementChild.src = `img/${abno.id}.webp`;
-      $('abno').firstElementChild.alt = abno.name;
+      $('abno').firstElementChild.src = `img/${image}.webp`;
+      $('abno').firstElementChild.alt = image === partner ? abno.name : '백야';
       $('experiments').innerHTML = [...abno.experiments, GameData.rest].map(e =>
         `<button type="button" id="do-${e.id}" data-id="${e.id}"${locked ? ' disabled' : ''}>${e.name}<small>${e.hint}${e.research ? `, 연구도 +${e.research}` : ''}</small></button>`).join('');
     }
     abnormalities.forEach(a => {
       $('partner-' + a.id).setAttribute('aria-pressed', a === abno);
-      $('partner-' + a.id).disabled = locked;
+      // 백야가 강림하면 두개골에게만 갈 수 있다
+      $('partner-' + a.id).disabled = timer !== 0 || (Boolean(end) && !(end === 'whitenight' && a.id === 'skull'));
       $('research-' + a.id).textContent = research[a.id] >= 100 ? '연구 완료' : `연구도 ${research[a.id]}%`;
       $('progress-' + a.id).style.width = research[a.id] + '%';
     });
     $('confession').hidden = partner !== 'skull';
     $('vending').hidden = partner !== 'shrimp';
     $('take-can').disabled = locked;
+    $('clinic').hidden = partner !== 'doctor';
+    $('baptize').disabled = locked;
+    $('baptisms').textContent = `지금까지 받은 세례: ${state.baptisms}번`;
     sins.forEach(s => {
       const done = state.confessed.includes(s.id);
       $('sin-' + s.id).disabled = done || locked;
@@ -88,12 +95,25 @@
 
   $('partners').addEventListener('click', e => {
     const button = e.target.closest('button');
-    if (!button || button.dataset.id === state.partner) return;
+    if (!button || timer || button.dataset.id === state.partner) return;
     const abno = abnormalities.find(a => a.id === button.dataset.id);
     $('abno').classList.remove('true', 'false');
+    if (state.end === 'whitenight') { slay(); return; }
     state = Game.meet(state, abno.id);
     speak(abno.line, chat => chat.event(abno.arrival, state, abno.line));
   });
+  // 두개골이 빛나며 백야를 처치하고 파우스트가 돌아온다
+  function slay() {
+    $('stage').classList.add('slaying');
+    timer = setTimeout(() => {
+      timer = 0;
+      $('stage').classList.remove('slaying');
+      state = Game.meet(state, 'skull');
+      speak(Character.lines.slain, chat => chat.event('사도로 변했던 파우스트가, 십자가에 묶인 두개골이 빛으로 백야를 단숨에 처치한 덕분에 원래 모습으로 돌아왔다.', state, Character.lines.slain));
+    }, SLAY_MS);
+    announce('십자가에 묶인 두개골이 눈부시게 빛나기 시작한다.');
+  }
+
   $('experiments').addEventListener('click', e => {
     const button = e.target.closest('button');
     if (!button || timer || state.end) return;
@@ -111,7 +131,7 @@
   $('reset').addEventListener('click', () => {
     clearTimeout(timer);
     timer = 0;
-    $('stage').classList.remove('working');
+    $('stage').classList.remove('working', 'slaying');
     state = Game.create();
     const chat = App.chat();
     if (chat) chat.forget();
@@ -130,6 +150,24 @@
     const effects = cans.map(c => (c === 'red' ? '붉은 캔을 마시고 정신이 맑아졌다.' : '보라색 캔을 마시고 몸이 회복됐다.')).join(' ');
     speak(Character.lines.can, chat => chat.event(`새우 인간이 건넨 ${effects}`, state, Character.lines.can));
   });
+  $('baptize').addEventListener('click', () => {
+    if (timer || state.end) return;
+    state = Game.baptize(state);
+    $('abno').classList.remove('true', 'false');
+    void $('abno').offsetWidth;
+    $('abno').classList.add('true');
+    if (state.end) preach();
+    else speak(Character.lines.baptize, chat => chat.event('역병의사의 세례를 받고 상처와 통증이 사라졌다.', state, Character.lines.baptize));
+  });
+
+  // 백야의 말을 차례로 들려준다. 처음부터 다시 시작하면 멈춘다
+  function preach(index = 0) {
+    const { sermon } = abnormalities.find(a => a.id === 'doctor');
+    announce(sermon[index]);
+    const mine = turn;
+    if (index + 1 < sermon.length) setTimeout(() => { if (mine === turn) preach(index + 1); }, 4500);
+  }
+
   $('sins').addEventListener('click', e => {
     const sin = sins.find(s => s.id === e.target.value);
     if (!sin) return;

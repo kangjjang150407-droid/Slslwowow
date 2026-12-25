@@ -2,9 +2,10 @@
 var Character = {
   name: '파우스트',
   // 상태에 맞는 스탠딩 이름 (img/이름.webp). talking: 대화에 답하는 중인지
-  stands: { calm: '평온', smile: '미소', explain: '설명', laugh: '폭소', smirk: '여유', pain: '고통', worn: '지침' },
+  stands: { calm: '평온', smile: '미소', explain: '설명', laugh: '폭소', smirk: '여유', pain: '고통', worn: '지침', apostle: '사도로 변한 모습' },
   stand({ stats, log, end }, talking = false) {
     const last = log.length ? log[log.length - 1].id : null;
+    if (end === 'whitenight') return 'apostle';
     if (end === 'clear') return 'laugh';
     if (stats.hp <= 0) return 'worn';
     if (stats.hp < 40) return 'pain';
@@ -20,6 +21,8 @@ var Character = {
     clear: '모든 연구가 끝났습니다. 물론 파우스트는 처음부터 결과를 알고 있었어요.',
     gone: '보라색 파도가 지나간 자리에는 아무것도 남지 않았다.',
     can: '탄산의 자극이 회복을 돕는군요. 성분은 파우스트가 나중에 분석하겠습니다.',
+    baptize: '통증이 사라졌군요. 의술인지 다른 무엇인지, 파우스트는 의심을 거두지 않겠습니다.',
+    slain: '…파우스트가 돌아왔습니다. 두개골이 백야를 단숨에 끝냈군요. 이건 계산에 없던 일입니다.',
     confessTrue: '정직한 고해였네요. 파우스트의 정신도 한결 맑아졌습니다.',
     confessFalse: '…방금까지 무슨 이야기를 하고 있었죠? 파우스트가 잊을 리 없는데요.',
     say: '그 질문에 파우스트는 답하지 않겠습니다.',
