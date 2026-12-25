@@ -19,9 +19,12 @@ var Game = (function () {
       shakes: 0, // 깨어나려면 더 깨워야 하는 횟수
       tale: 0, // 늙은 여인의 이야기를 들은 시간(초). 방을 나가면 0으로 돌아간다
       wounds: 0, // 야수가 입은 상처. 남아 있을 때 또 찌르면 저주가 옮겨 온다
+      loose: 0, // 살인마의 구속구가 느슨해진 정도
+      rage: 0, // 살인마가 날뛰는 중이면 1
+      beat: abnormality('killer').frenzy.calm[0], // 살인마의 상태가 바뀌기까지 남은 시간(초)
       care: 0, // 요정의 보살핌이 남은 시간(초)
       baptisms: 0, // 역병의사에게 받은 세례 횟수
-      end: null, // 'faint' 쓰러짐 | 'gone' 파도에 휩쓸림 | 'eaten' 요정에게 먹힘 | 'cocoon' 고치가 됨 | 'swallowed' 통째로 먹힘 | 'dreaming' 영혼을 빼앗김 | 'audience' 영원한 청중이 됨 | 'cursed' 새로운 야수가 됨 | 'clear' 연구 완료 | 'whitenight' 백야 강림 (두개골만이 되돌릴 수 있다)
+      end: null, // 'faint' 쓰러짐 | 'gone' 파도에 휩쓸림 | 'eaten' 요정에게 먹힘 | 'cocoon' 고치가 됨 | 'swallowed' 통째로 먹힘 | 'dreaming' 영혼을 빼앗김 | 'audience' 영원한 청중이 됨 | 'cursed' 새로운 야수가 됨 | 'crushed' 들이받혀 쓰러짐 | 'clear' 연구 완료 | 'whitenight' 백야 강림 (두개골만이 되돌릴 수 있다)
     };
   }
 
@@ -37,10 +40,10 @@ var Game = (function () {
 
   const tells = state => (state.partner ? abnormality(state.partner).tale : undefined);
   // 시간이 흐르면 상태가 변하는 중인지
-  const isTicking = state => !state.end && Boolean(state.care || state.sleep || tells(state));
+  const isTicking = state => !state.end && Boolean(state.care || state.sleep || tells(state) || state.partner === 'killer');
 
   // 1초가 지났을 때. 보살핌을 받으면 조금씩 회복하고, 잠들어 있으면 영혼을 빼앗길 때가 다가오고,
-  // 이야기를 듣고 있으면 저주가 정신을 물들인다
+  // 이야기를 듣고 있으면 저주가 정신을 물들이고, 살인마는 잠잠함과 날뜀을 되풀이한다
   function tick(state) {
     if (!isTicking(state)) return state;
     const stats = { ...state.stats };
@@ -61,7 +64,13 @@ var Game = (function () {
       if (tale % story.every === 0) stats.sanity = clamp(stats.sanity + story.sanity);
       if (tale % story.every === 0 && !stats.sanity) return { ...state, care, sleep, tale, stats, end: 'audience' };
     }
-    return { ...state, care, sleep, tale, stats };
+    let { rage, beat } = state;
+    if (state.partner === 'killer') {
+      const { calm, rage: seconds } = abnormality('killer').frenzy;
+      beat -= 1;
+      if (beat <= 0) { rage = 1 - rage; beat = rage ? seconds : calm[state.loose]; }
+    }
+    return { ...state, care, sleep, tale, rage, beat, stats };
   }
 
   const isClear = research => Object.values(research).every(v => v >= 100);
@@ -80,6 +89,9 @@ var Game = (function () {
     return id === data.rest.id ? data.rest : abnormality(partner).experiments.find(e => e.id === id);
   }
 
+  // 지금 이 실험을 하면 들이받히는지
+  const isStruck = (state, plan) => Boolean(state.partner === 'killer' && state.rage && plan.reach);
+
   function experiment(state, id) {
     if (state.end || state.sleep || !state.partner) return state;
     const { partner } = state;
@@ -95,8 +107,15 @@ var Game = (function () {
     // 상처 입은 야수를 또 찌르면 야수가 죽고, 찌른 쪽이 새로운 야수가 된다
     if (plan.stab && state.wounds) return { ...state, wounds: 0, end: 'cursed' };
     const wounds = partner === 'beast' ? Number(Boolean(plan.stab)) : state.wounds;
-    const brood = !nest ? state.brood : plan.clears ? 0 : Math.min(nest, state.brood + 1);
     const broken = state.stats.sanity <= 0; // 정신력이 바닥나면 체력 피해가 두 배
+    if (isStruck(state, plan)) {
+      const hp = clamp(state.stats.hp + abnormality('killer').frenzy.hit * (broken ? 2 : 1));
+      const deeds = { ...state.deeds, lowestHp: Math.min(state.deeds.lowestHp, hp) };
+      return { ...state, stats: { ...state.stats, hp }, deeds, end: hp ? null : 'crushed' };
+    }
+    const loose = partner !== 'killer' || plan === data.rest ? state.loose
+      : plan.tightens ? 0 : Math.min(abnormality('killer').frenzy.calm.length - 1, state.loose + 1);
+    const brood = !nest ? state.brood : plan.clears ? 0 : Math.min(nest, state.brood + 1);
     const stats = { ...state.stats };
     for (const key in plan.effects) {
       if (key === 'sanity' && plan === data.rest && tells(state)) continue; // 이야기 속에서는 쉬어도 정신이 쉬지 못한다
@@ -117,6 +136,7 @@ var Game = (function () {
       care,
       brood,
       wounds,
+      loose,
       doze: hit ? 0 : doze,
       sleep: hit ? nap.seconds : 0,
       shakes: hit ? nap.shakes : 0,
@@ -172,7 +192,8 @@ var Game = (function () {
     const list = value => (Array.isArray(value) ? value : []);
     return {
       ...fresh,
-      ...numbers({ baptisms: 0, brood: 0, doze: 0, sleep: 0, shakes: 0, tale: 0, wounds: 0, care: 0 }, saved),
+      loose: Math.min(abnormality('killer').frenzy.calm.length - 1, Math.max(0, Math.trunc(saved.loose) || 0)),
+      ...numbers({ rage: 0, beat: fresh.beat, baptisms: 0, brood: 0, doze: 0, sleep: 0, shakes: 0, tale: 0, wounds: 0, care: 0 }, saved),
       stats: numbers(fresh.stats, saved.stats),
       research: numbers(fresh.research, saved.research),
       partner: abnormality(saved.partner) ? saved.partner : null,
@@ -183,6 +204,6 @@ var Game = (function () {
     };
   }
 
-  return { create, restore, meet, isTicking, tick, wake, experiment, findExperiment, confess, takeCan, baptize };
+  return { create, restore, meet, isTicking, isStruck, tick, wake, experiment, findExperiment, confess, takeCan, baptize };
 })();
 if (typeof module !== 'undefined') module.exports = Game;

@@ -169,6 +169,19 @@ small{display:block;font-size:13px}
 #stage.cursed #abno[data-id=beast]{animation:inherit-curse 3s ease-in-out both}
 @keyframes inherit-curse{0%{left:1%;translate:0;opacity:1}35%{left:1%;translate:0 12%;opacity:0}36%{left:50%;translate:-50% 0;width:min(96%,620px);opacity:0}100%{left:50%;translate:-50% 0;width:min(96%,620px);opacity:1}}
 @media(max-width:700px){#abno[data-id=beast]{bottom:20%}}
+/* 살인마는 무릎 꿇은 채 중얼거리다가 갑자기 날뛴다 */
+#abno[data-id=killer]{z-index:1;left:1%;top:auto;bottom:4%;height:50%;width:auto;animation:none}
+#abno[data-id=killer] img{width:auto;height:100%;transform-origin:50% 100%;animation:mutter 2.4s ease-in-out infinite}
+.raging #abno[data-id=killer] img{animation:thrash .45s ease-in-out infinite;filter:sepia(.5) saturate(2.6) hue-rotate(-25deg)}
+@keyframes mutter{50%{transform:rotate(1.5deg)}}
+@keyframes thrash{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(10deg)}}
+#mutter{position:absolute;bottom:102%;left:50%;translate:-50% 0;white-space:nowrap;padding:4px 12px;border-radius:12px;background:#0b0b0be6;color:var(--ink);font-size:18px}
+#mutter[hidden]{display:none}
+.raging #mutter{background:var(--red);font-size:22px}
+#phase{margin:0 0 8px;padding:8px 14px;border:2px solid #5b5b5b;border-radius:12px;text-align:center}
+#phase[hidden]{display:none}
+#phase.danger{border-color:var(--red);background:#3a1a1c}
+@media(max-width:700px){#abno[data-id=killer]{bottom:20%;height:44%}}
 /* 건네받는 캔 */
 #cans{position:absolute;left:30%;top:46%;display:flex;gap:10px}
 .can{width:26px;height:46px;border:3px solid #0b0b0b;border-radius:6px;opacity:0;animation:give 1.2s ease-out}

@@ -25,6 +25,7 @@
 
   const { charge } = abnormalities.find(a => a.id === 'dream').sleep;
   const { tale: story } = abnormalities.find(a => a.id === 'crone');
+  const { calm } = abnormalities.find(a => a.id === 'killer').frenzy;
   const { luredAt } = abnormalities.find(a => a.id === 'lantern');
 
   // 환상체를 잠깐 빛나게 한다. 빛 번짐은 그리기 무거워서 켜 두지 않는다
@@ -65,7 +66,7 @@
     const stand = Character.stand(state, talking);
     $('stand').src = `img/${stand}.webp`;
     $('stand').alt = `${Character.name}, ${Character.stands[stand]}`;
-    $('stage').classList.toggle('over', end === 'faint');
+    $('stage').classList.toggle('over', end === 'faint' || end === 'crushed');
     $('stage').classList.toggle('gone', end === 'gone');
     $('stage').classList.toggle('whitenight', end === 'whitenight');
     $('stage').classList.toggle('eaten', end === 'eaten');
@@ -86,6 +87,13 @@
     [...$('cracks').children].forEach((e, i) => e.classList.toggle('on', telling && (end === 'audience' || page > i * 2)));
     $('stage').classList.toggle('cursed', end === 'cursed');
     $('stage').classList.toggle('wounded', state.partner === 'beast' && state.wounds > 0);
+    const raging = state.partner === 'killer' && state.rage > 0 && !end;
+    $('stage').classList.toggle('raging', raging);
+    $('mutter').hidden = state.partner !== 'killer';
+    $('phase').hidden = state.partner !== 'killer' || Boolean(end);
+    $('mutter').textContent = end ? '끝났다.' : raging ? '시작해!' : '끝나…';
+    $('phase').textContent = raging ? '날뛰고 있습니다. 다가가지 마세요!' : '지금은 잠잠합니다.';
+    $('phase').classList.toggle('danger', raging);
     $('fairies').hidden = !care && end !== 'eaten';
     $('care-left').hidden = !care;
     $('care-left').textContent = `작은 요정들이 보살피는 중: ${care}초`;
@@ -151,6 +159,8 @@
     $('curse').hidden = partner !== 'beast';
     $('wounds').hidden = Boolean(end);
     $('wounds').textContent = state.wounds ? '야수가 상처를 입었습니다. 지금 또 찌르면 안 됩니다.' : '야수의 상처는 아물어 있습니다.';
+    $('straps').hidden = partner !== 'killer';
+    $('loose').textContent = `느슨해진 정도: ${state.loose} / ${calm.length - 1}, 잠잠한 시간 ${calm[state.loose]}초`;
     $('lure').hidden = partner !== 'lantern';
     $('care').hidden = partner !== 'fairy';
     $('clinic').hidden = partner !== 'doctor';
@@ -206,9 +216,12 @@
     timer = setTimeout(() => {
       timer = 0;
       $('stage').classList.remove('working');
+      const struck = Game.isStruck(state, plan);
       state = Game.experiment(state, plan.id);
+      if (struck) $('stage').animate([{ transform: 'translateX(-14px)' }, { transform: 'translateX(12px)' }, { transform: 'translateX(-6px)' }, { transform: 'none' }], 350);
       if (state.end) announce(Character.lines[state.end]);
       else if (state.sleep) announce(Character.lines.asleep);
+      else if (struck) speak(Character.lines.struck, chat => chat.event('날뛰던 살인마에게 다가갔다가 세게 들이받혀 크게 다쳤다.', state, Character.lines.struck));
       else speak(plan.line, chat => chat.event(plan.scene || '파우스트가 실험을 멈추고 잠시 쉬었다.', state, plan.line));
     }, WORK_MS);
     render();
@@ -310,6 +323,8 @@
     if (document.hidden || !Game.isTicking(state)) return;
     // 실험하거나 AI 가 답을 만드는 동안에는 이야기도 기다려 준다
     if (state.partner === 'crone' && (timer || line === '…')) return;
+    // 다가가기 시작한 때의 상태로 판정한다
+    if (state.partner === 'killer' && timer) return;
     state = Game.tick(state);
     if (state.end) { announce(Character.lines[state.end]); return; }
     Save.write('auto', state, spoken());
