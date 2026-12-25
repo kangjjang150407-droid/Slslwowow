@@ -20,6 +20,7 @@
       <div id="cocoon" aria-hidden="true"><svg viewBox="0 0 200 400" preserveAspectRatio="none"><path d="M92 0 98 66M100 0V66M112 0 103 66" stroke="#cfcbc2" stroke-width="2"/><path d="M84 60 50 84 38 110 27 140 22 175 24 212 32 250 41 290 52 325 62 358 86 390 115 390 135 358 148 325 163 290 172 250 177 212 178 175 169 140 160 110 146 84 113 60Z" fill="#b9b5ac" stroke="#0b0b0b" stroke-width="4" stroke-linejoin="round"/><path d="M113 60 146 84 160 110 169 140 178 175 177 212 172 250 163 290 148 325 135 358 115 390 108 390 117 358 122 325 116 290 126 250 128 212 127 175 121 140 121 110 112 84 110 60Z" fill="#827e78"/><path d="M72 84 62 110 55 140 56 175 54 212 59 250 64 290 88 290 85 250 86 212 84 175 82 140 85 110 94 84Z" fill="#d9d5cb"/><path d="M58 78Q100 84 136 72M47 96Q100 110 156 102M39 113Q100 128 162 115M33 130Q100 146 164 122M30 148Q100 153 167 132M27 166Q100 173 171 150M26 183Q100 189 173 171M26 200Q100 219 173 213M27 218Q100 238 172 221M29 236Q100 234 173 215M32 253Q100 263 170 239M36 270Q100 284 163 277M40 288Q100 294 162 279M45 306Q100 313 155 303M51 323Q100 347 145 333M58 340Q100 369 131 364M66 358Q100 378 120 382" fill="none" stroke="#4b4844" stroke-width="1.6"/></svg></div>
       <div id="fairies" aria-hidden="true" hidden></div>
     </div>
+    <div id="dreamlight" aria-hidden="true"></div>
     <div id="spiderlings" aria-hidden="true" hidden></div>
     <div id="cans" aria-hidden="true"></div>
     <img id="savior" src="img/skull.webp" alt="">
@@ -29,6 +30,11 @@
   <section id="panel" aria-label="조작판">
     <div id="stats"></div>
     <p id="care-left" hidden></p>
+    <section id="sleeping" hidden>
+      <h2>잠든 파우스트</h2>
+      <p id="sleep-left"></p>
+      <button id="wake" type="button">깨우기</button>
+    </section>
     <section id="save" aria-label="진행 상황 저장">
       <div class="pair">
         <button id="checkpoint-save" type="button">체크포인트 저장</button>
@@ -73,6 +79,11 @@
       <h2>꽃의 유혹</h2>
       <p>아름다운 꽃 곁에서는 기분이 좋아지고 경계가 풀립니다. 기분이 80 이상이면 방심한 상태입니다. 그대로 다가가거나 쉬지 마세요.</p>
       <p id="lured"></p>
+    </section>
+    <section id="doze" hidden>
+      <h2>모이는 빛</h2>
+      <p>실험할 때마다 빛이 모이고, 세 번째에 맞으면 잠듭니다. 15초 안에 깨우지 않으면 영혼을 빼앗깁니다.</p>
+      <p id="charge"></p>
     </section>
     <section id="talk" hidden>
       <form id="talk-form"><input id="talk-text" maxlength="200" autocomplete="off" placeholder="파우스트에게 말 걸기" aria-label="파우스트에게 할 말"><button>말하기</button></form>

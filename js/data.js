@@ -125,6 +125,23 @@ var GameData = {
           scene: '파우스트가 바닥에 박힌 허연 몸통을 찔렀다가 몸부림에 부딪혀 다쳤다.', line: '바위처럼 보여도 고기였습니다. 땅 위로 나온 부분은 일부에 불과해요.' },
       ],
     },
+    // 실험할 때마다 빛을 모아 charge 번째에 잠재운다. seconds 안에 깨우지 않으면 영혼을 빼앗긴다
+    {
+      id: 'dream',
+      name: '공허한 꿈',
+      arrival: '양의 털과 뿔을 가진 환상체가 웅크린 채 자고 있다. 몸에 박힌 색색의 눈알만 이따금 굴러간다.',
+      line: '자고 있군요. 특징이 없다는 것이 특징일 리는 없습니다. 파우스트가 찾아내죠.',
+      // shakes: 깨워야 하는 횟수, mood 와 research: 깨어났을 때의 변화
+      sleep: { charge: 3, seconds: 15, shakes: 5, mood: -15, research: 12 },
+      experiments: [
+        { id: 'observe', name: '구르는 눈 관찰하기', hint: '안전하지만 느리다', effects: { sanity: -4 }, research: 10,
+          scene: '파우스트가 잠든 양 환상체의 몸에서 굴러다니는 색색의 눈을 관찰했다.', line: '초록 눈은 왼쪽, 자주 눈은 위쪽. 서로 다른 꿈을 보는 모양입니다.' },
+        { id: 'wool', name: '양털 깎아 보기', hint: '체력이 깎인다', effects: { hp: -12 }, research: 16,
+          scene: '파우스트가 잠든 양 환상체의 털을 깎다가 뿔에 받혔다.', line: '자면서도 뿔은 정확히 쓰는군요. 털은 한 줌 확보했습니다.' },
+        { id: 'whisper', name: '귓가에 말 걸기', hint: '정신력이 많이 깎인다', effects: { sanity: -16 }, research: 24,
+          scene: '파우스트가 잠든 양 환상체의 귓가에 말을 걸자 알 수 없는 잠꼬대가 돌아왔다.', line: '잠꼬대로 파우스트의 이름을 부르네요. 알려 준 적은 없습니다.' },
+      ],
+    },
   ],
 };
 if (typeof module !== 'undefined') module.exports = GameData;

@@ -23,6 +23,7 @@
   const { brood: nestSize } = abnormalities.find(a => a.id === 'spider');
   $('spiderlings').innerHTML = '<i><img src="img/spiderling.webp" alt=""></i>'.repeat(nestSize + 3);
 
+  const { charge } = abnormalities.find(a => a.id === 'dream').sleep;
   const { luredAt } = abnormalities.find(a => a.id === 'lantern');
 
   // 환상체를 잠깐 빛나게 한다. 빛 번짐은 그리기 무거워서 켜 두지 않는다
@@ -55,7 +56,7 @@
 
   // 파우스트의 상태만 다시 그린다. 1초마다 바뀌는 값이라 버튼을 건드리지 않는다
   function renderBody() {
-    const { stats, care, end } = state;
+    const { stats, care, end, sleep } = state;
     GameData.stats.forEach(s => {
       $('bar-' + s.id).style.width = stats[s.id] + '%';
       $('val-' + s.id).textContent = stats[s.id];
@@ -68,6 +69,10 @@
     $('stage').classList.toggle('whitenight', end === 'whitenight');
     $('stage').classList.toggle('eaten', end === 'eaten');
     $('stage').classList.toggle('cocooned', end === 'cocoon');
+    $('stage').classList.toggle('asleep', sleep > 0);
+    $('stage').classList.toggle('dreaming', end === 'dreaming');
+    $('sleeping').hidden = !sleep;
+    $('sleep-left').textContent = `꿈에서 나오지 않으려 합니다. 영혼을 빼앗기기까지 ${sleep}초, 깨울 횟수 ${state.shakes}번`;
     $('stage').classList.toggle('swallowed', end === 'swallowed');
     $('lured').textContent = stats.mood >= luredAt ? '지금은 방심하고 있습니다.' : '지금은 경계하고 있습니다.';
     $('fairies').hidden = !care && end !== 'eaten';
@@ -79,7 +84,7 @@
   let checkpoint = Save.read('checkpoint');
   let canSave = true;
   function renderSave() {
-    $('checkpoint-save').disabled = Boolean(state.end) || timer !== 0;
+    $('checkpoint-save').disabled = Boolean(state.end) || timer !== 0 || state.sleep > 0;
     $('checkpoint-load').disabled = !checkpoint;
     if (!canSave) {
       $('checkpoint-info').textContent = '이 기기에서는 저장할 수 없습니다. 앱이라면 새 APK를 설치해 주세요.';
@@ -100,7 +105,7 @@
     canSave = Save.write('auto', state, spoken());
     renderSave();
     const { research, partner, log, end } = state;
-    const locked = Boolean(end) || timer !== 0;
+    const locked = Boolean(end) || timer !== 0 || state.sleep > 0;
     renderBody();
     $('message').textContent = line;
 
@@ -117,7 +122,7 @@
     abnormalities.forEach(a => {
       $('partner-' + a.id).setAttribute('aria-pressed', a === abno);
       // 백야가 강림하면 두개골에게만 갈 수 있다
-      $('partner-' + a.id).disabled = timer !== 0 || (Boolean(end) && !(end === 'whitenight' && a.id === 'skull'));
+      $('partner-' + a.id).disabled = timer !== 0 || state.sleep > 0 || (Boolean(end) && !(end === 'whitenight' && a.id === 'skull'));
       $('research-' + a.id).textContent = research[a.id] >= 100 ? '연구 완료' : `연구도 ${research[a.id]}%`;
       $('progress-' + a.id).style.width = research[a.id] + '%';
     });
@@ -127,6 +132,8 @@
     $('nest').hidden = $('spiderlings').hidden = partner !== 'spider';
     $('brood').textContent = `발밑의 새끼 거미: ${state.brood}마리${state.brood >= nestSize ? ', 발 디딜 틈이 없습니다' : ''}`;
     [...$('spiderlings').children].forEach((e, i) => e.classList.toggle('near', i < state.brood));
+    $('doze').hidden = partner !== 'dream';
+    $('charge').textContent = `모인 빛: ${state.doze} / ${charge}`;
     $('lure').hidden = partner !== 'lantern';
     $('care').hidden = partner !== 'fairy';
     $('clinic').hidden = partner !== 'doctor';
@@ -137,7 +144,7 @@
       $('sin-' + s.id).disabled = done || locked;
       $('sin-' + s.id).textContent = done ? `${s.text} (용서받음)` : s.text;
     });
-    $('talk').hidden = !App.chat() || Boolean(end);
+    $('talk').hidden = !App.chat() || Boolean(end) || state.sleep > 0;
     $('log').innerHTML = log.length
       ? log.map((e, i) => `<li value="${i + 1}">${Game.findExperiment(e.partner, e.id).name}</li>`).reverse().join('')
       : '<li class="empty">아직 기록이 없습니다.</li>';
@@ -184,6 +191,7 @@
       $('stage').classList.remove('working');
       state = Game.experiment(state, plan.id);
       if (state.end) announce(Character.lines[state.end]);
+      else if (state.sleep) announce(Character.lines.asleep);
       else speak(plan.line, chat => chat.event(plan.scene || '파우스트가 실험을 멈추고 잠시 쉬었다.', state, plan.line));
     }, WORK_MS);
     render();
@@ -202,7 +210,7 @@
   }
   $('reset').addEventListener('click', () => jump(Game.create(), Character.lines.start));
   $('checkpoint-save').addEventListener('click', () => {
-    if (timer || state.end) return;
+    if (timer || state.end || state.sleep) return;
     canSave = Save.write('checkpoint', state, spoken());
     if (canSave) checkpoint = Save.read('checkpoint');
     renderSave();
@@ -212,6 +220,18 @@
     if (checkpoint) jump(checkpoint.state, checkpoint.line);
   });
 
+  $('wake').addEventListener('click', () => {
+    if (!state.sleep) return;
+    state = Game.wake(state);
+    if (state.end) {
+      announce(Character.lines[state.end]);
+    } else if (state.sleep) {
+      renderBody();
+      $('stand').animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 160);
+    } else {
+      speak(Character.lines.wake, chat => chat.event('파우스트가 환상체가 보여 준 행복한 꿈에서 깨어났다.', state, Character.lines.wake));
+    }
+  });
   $('take-can').addEventListener('click', () => {
     const { state: next, cans } = Game.takeCan(state);
     if (!cans) return;
@@ -264,8 +284,10 @@
   });
 
   setInterval(() => {
-    if (!state.care || state.end) return;
+    // 화면을 보지 않는 동안에는 시간도 멈춘다
+    if (state.end || document.hidden || (!state.care && !state.sleep)) return;
     state = Game.tick(state);
+    if (state.end) { announce(Character.lines[state.end]); return; }
     Save.write('auto', state, spoken());
     renderBody();
   }, 1000);

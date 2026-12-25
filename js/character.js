@@ -3,11 +3,11 @@ var Character = {
   name: '파우스트',
   // 상태에 맞는 스탠딩 이름 (img/이름.webp). talking: 대화에 답하는 중인지
   stands: { calm: '평온', smile: '미소', explain: '설명', laugh: '폭소', smirk: '여유', pain: '고통', worn: '지침', apostle: '사도로 변한 모습' },
-  stand({ stats, log, end }, talking = false) {
+  stand({ stats, log, end, sleep }, talking = false) {
     const last = log.length ? log[log.length - 1].id : null;
     if (end === 'whitenight') return 'apostle';
     if (end === 'clear') return 'laugh';
-    if (stats.hp <= 0) return 'worn';
+    if (sleep || stats.hp <= 0) return 'worn';
     if (stats.hp < 40) return 'pain';
     if (stats.sanity < 25 || stats.mood < 25) return 'worn';
     if (talking || last === 'observe') return 'explain';
@@ -20,6 +20,9 @@ var Character = {
     faint: '파우스트는… 잠시 관찰을 중단하겠습니다.',
     clear: '모든 연구가 끝났습니다. 물론 파우스트는 처음부터 결과를 알고 있었어요.',
     gone: '보라색 파도가 지나간 자리에는 아무것도 남지 않았다.',
+    asleep: '빛이 번쩍였고, 파우스트는 그대로 잠들었다. 꿈속에서 아주 행복해 보인다.',
+    wake: '…꿈이었군요. 꽤 정교한 환상이었습니다만, 파우스트를 속이기에는 부족했습니다.',
+    dreaming: '파우스트는 끝내 눈을 뜨지 않았다. 영혼은 행복한 꿈속에 남겨졌다.',
     swallowed: '꽃이 고개를 숙였다. 다음 순간 바닥이 통째로 입을 벌렸고, 파우스트는 보이지 않았다.',
     cocoon: '발밑에서 작은 것이 바스러졌다. 어둠 속의 눈이 일제히 뜨이고, 파우스트는 고치가 되었다.',
     eaten: '요정들이 한꺼번에 몰려들었다. 보살핌은 먹이를 신선하게 지키는 일이었다.',

@@ -9,13 +9,14 @@ const Character = require('../js/character.js');
 const start = partner => Game.meet(Game.create(), partner);
 const run = (state, ...ids) => ids.reduce(Game.experiment, state);
 const wait = (state, seconds) => Array.from({ length: seconds }).reduce(Game.tick, state);
+const rouse = state => (state.sleep ? rouse(Game.wake(state)) : state);
 const withStats = (state, stats) => ({ ...state, stats: { ...state.stats, ...stats } });
 
 test('실험하면 수치와 그 환상체의 연구도가 변하고 원래 상태는 그대로다', () => {
   const before = start('skull');
   const after = run(before, 'touch');
   assert.deepEqual(after.stats, { hp: 80, sanity: 76, mood: 50 });
-  assert.deepEqual(after.research, { skull: 25, shrimp: 0, doctor: 0, fairy: 0, spider: 0, lantern: 0 });
+  assert.deepEqual(after.research, { skull: 25, shrimp: 0, doctor: 0, fairy: 0, spider: 0, lantern: 0, dream: 0 });
   assert.deepEqual(after.log, [{ partner: 'skull', id: 'touch' }]);
   assert.equal(before.stats.hp, 100);
 });
@@ -30,7 +31,7 @@ test('환상체가 없으면 실험하지 않고, 없는 실험은 거부한다'
 test('모든 실험을 반복해도 수치가 범위를 벗어나지 않는다', () => {
   for (const a of Data.abnormalities) for (const e of [...a.experiments, Data.rest]) {
     let s = start(a.id);
-    for (let i = 0; i < 50; i++) s = run(s, e.id);
+    for (let i = 0; i < 50; i++) s = rouse(run(s, e.id));
     for (const v of [...Object.values(s.stats), ...Object.values(s.research)]) assert.ok(v >= 0 && v <= 100);
   }
 });
@@ -48,9 +49,9 @@ test('정신력이 0이면 체력 피해가 두 배다', () => {
 });
 
 test('모든 환상체의 연구도를 채우면 완료다', () => {
-  const s = { ...start('skull'), research: { skull: 90, shrimp: 100, doctor: 100, fairy: 100, spider: 100, lantern: 100 } };
+  const s = { ...start('skull'), research: { skull: 90, shrimp: 100, doctor: 100, fairy: 100, spider: 100, lantern: 100, dream: 100 } };
   assert.equal(run(s, 'observe').end, 'clear');
-  assert.equal(run({ ...s, research: { skull: 90, shrimp: 99, doctor: 100, fairy: 100, spider: 100, lantern: 100 } }, 'observe').end, null);
+  assert.equal(run({ ...s, research: { skull: 90, shrimp: 99, doctor: 100, fairy: 100, spider: 100, lantern: 100, dream: 100 } }, 'observe').end, null);
 });
 
 test('환상체의 도움을 받으면 완료할 수 있다', () => {
@@ -68,6 +69,8 @@ test('환상체의 도움을 받으면 완료할 수 있다', () => {
   for (let i = 0; i < 4; i++) s = run(s, 'senses', 'look');
   s = withStats(Game.meet(s, 'lantern'), { mood: 50 });
   s = run(s, 'smell', 'smell', 'feed', 'smell', 'feed', 'observe', 'feed', 'feed');
+  s = Game.meet(s, 'dream');
+  for (let i = 0; i < 6; i++) s = rouse(run(s, 'rest', 'rest', 'whisper'));
   assert.equal(s.end, 'clear');
 });
 
@@ -203,4 +206,23 @@ test('꽃에 홀려 방심한 채 다가가거나 쉬면 먹힌다', () => {
   assert.equal(run(s, 'observe').end, null); // 멀리서 보는 것은 안전하다
   assert.equal(run(s, 'feed', 'smell').end, null); // 정신이 들면 다시 다가갈 수 있다
   assert.equal(run(Game.meet(s, 'skull'), 'touch', 'rest').end, null); // 다른 환상체 앞에서는 상관없다
+});
+
+test('세 번째 실험에서 빛에 맞아 잠들고, 깨우지 않으면 영혼을 빼앗긴다', () => {
+  let s = run(start('dream'), 'observe', 'rest', 'observe');
+  assert.deepEqual([s.doze, s.sleep], [2, 0]); // 쉬는 동안에는 빛이 모이지 않는다
+  s = run(s, 'observe');
+  assert.deepEqual([s.doze, s.sleep, s.shakes], [0, 15, 5]);
+  assert.equal(run(s, 'rest'), s); // 잠든 동안에는 아무것도 할 수 없다
+  assert.equal(Game.meet(s, 'skull'), s);
+  assert.deepEqual([wait(s, 14).end, wait(s, 14).stats.mood], [null, s.stats.mood + 14]);
+  assert.deepEqual([wait(s, 15).end, wait(s, 15).stats.hp], ['dreaming', 0]);
+});
+
+test('여러 번 깨우면 꿈의 기록을 가지고 일어난다', () => {
+  const s = run(start('dream'), 'observe', 'observe', 'observe');
+  assert.equal(Game.wake(s).shakes, 4);
+  const up = rouse(s);
+  assert.deepEqual([up.sleep, up.stats.mood, up.research.dream], [0, 35, 42]);
+  assert.equal(Game.wake(up), up);
 });

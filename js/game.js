@@ -14,29 +14,53 @@ var Game = (function () {
       deeds: { done: [], lowestHp: 100 },
       confessed: [],
       brood: 0, // 발밑에 모인 새끼 거미 수
+      doze: 0, // 공허한 꿈이 모은 빛
+      sleep: 0, // 잠든 뒤 영혼을 빼앗기기까지 남은 시간(초)
+      shakes: 0, // 깨어나려면 더 깨워야 하는 횟수
       care: 0, // 요정의 보살핌이 남은 시간(초)
       baptisms: 0, // 역병의사에게 받은 세례 횟수
-      end: null, // 'faint' 쓰러짐 | 'gone' 파도에 휩쓸림 | 'eaten' 요정에게 먹힘 | 'cocoon' 고치가 됨 | 'swallowed' 통째로 먹힘 | 'clear' 연구 완료 | 'whitenight' 백야 강림 (두개골만이 되돌릴 수 있다)
+      end: null, // 'faint' 쓰러짐 | 'gone' 파도에 휩쓸림 | 'eaten' 요정에게 먹힘 | 'cocoon' 고치가 됨 | 'swallowed' 통째로 먹힘 | 'dreaming' 영혼을 빼앗김 | 'clear' 연구 완료 | 'whitenight' 백야 강림 (두개골만이 되돌릴 수 있다)
     };
   }
 
   // id 가 null 이면 돌려보낸다. 백야가 강림했을 때 두개골을 부르면 백야가 처치되고 파우스트가 돌아온다
   function meet(state, id) {
     if (id !== null && !abnormality(id)) throw new Error('알 수 없는 환상체: ' + id);
+    if (state.sleep) return state;
     if (state.end === 'whitenight' && id === 'skull') return { ...state, partner: id, baptisms: 0, end: null };
     // 보살핌을 받는 중에 요정 곁을 떠나면 먹이를 뺏기지 않으려는 요정들에게 먹힌다
     if (!state.end && state.care > 0 && id !== null && id !== 'fairy') return { ...state, care: 0, stats: { ...state.stats, hp: 0 }, end: 'eaten' };
     return state.end ? state : { ...state, partner: id };
   }
 
-  // 1초가 지났을 때. 보살핌을 받는 동안 조금씩 회복한다
+  // 1초가 지났을 때. 보살핌을 받으면 조금씩 회복하고, 잠들어 있으면 영혼을 빼앗길 때가 다가온다
   function tick(state) {
-    if (state.end || !state.care) return state;
-    const { every, effects } = abnormality('fairy').care;
-    const care = state.care - 1;
+    if (state.end || (!state.care && !state.sleep)) return state;
     const stats = { ...state.stats };
-    if (care % every === 0) for (const key in effects) stats[key] = clamp(stats[key] + effects[key]);
-    return { ...state, care, stats };
+    let { care, sleep } = state;
+    if (care) {
+      const { every, effects } = abnormality('fairy').care;
+      care -= 1;
+      if (care % every === 0) for (const key in effects) stats[key] = clamp(stats[key] + effects[key]);
+    }
+    if (sleep) {
+      sleep -= 1;
+      stats.mood = clamp(stats.mood + 1); // 행복한 꿈을 꾼다
+      if (!sleep) return { ...state, care, sleep, stats: { ...stats, hp: 0 }, end: 'dreaming' };
+    }
+    return { ...state, care, sleep, stats };
+  }
+
+  const isClear = research => Object.values(research).every(v => v >= 100);
+
+  // 잠든 대상을 한 번 깨운다. 꿈에서 나오지 않으려 하므로 여러 번 깨워야 한다
+  function wake(state) {
+    if (state.end || !state.sleep) return state;
+    if (state.shakes > 1) return { ...state, shakes: state.shakes - 1 };
+    const { mood, research: found } = abnormality('dream').sleep;
+    const stats = { ...state.stats, mood: clamp(state.stats.mood + mood) };
+    const research = { ...state.research, dream: clamp(state.research.dream + found) };
+    return { ...state, sleep: 0, shakes: 0, stats, research, end: isClear(research) ? 'clear' : null };
   }
 
   function findExperiment(partner, id) {
@@ -44,7 +68,7 @@ var Game = (function () {
   }
 
   function experiment(state, id) {
-    if (state.end || !state.partner) return state;
+    if (state.end || state.sleep || !state.partner) return state;
     const { partner } = state;
     const { brood: nest, luredAt } = abnormality(partner);
     const plan = findExperiment(partner, id);
@@ -65,19 +89,25 @@ var Game = (function () {
     }
     const research = { ...state.research, [partner]: clamp(state.research[partner] + plan.research) };
     const care = partner === 'fairy' && plan !== data.rest ? abnormality('fairy').care.seconds : state.care;
-    const clear = Object.values(research).every(v => v >= 100);
+    const end = stats.hp <= 0 ? 'faint' : isClear(research) ? 'clear' : null;
+    const nap = abnormality(partner).sleep;
+    const doze = nap && plan !== data.rest ? state.doze + 1 : state.doze;
+    const hit = !end && nap && doze >= nap.charge; // 모인 빛에 맞아 잠든다
     return {
       ...state,
       stats,
       research,
       care,
       brood,
+      doze: hit ? 0 : doze,
+      sleep: hit ? nap.seconds : 0,
+      shakes: hit ? nap.shakes : 0,
       log: [...state.log, { partner, id }],
       deeds: {
         done: [...new Set([...state.deeds.done, `${partner}/${id}`])],
         lowestHp: Math.min(state.deeds.lowestHp, stats.hp),
       },
-      end: stats.hp <= 0 ? 'faint' : clear ? 'clear' : null,
+      end,
     };
   }
 
@@ -124,7 +154,7 @@ var Game = (function () {
     const list = value => (Array.isArray(value) ? value : []);
     return {
       ...fresh,
-      ...numbers({ baptisms: 0, brood: 0, care: 0 }, saved),
+      ...numbers({ baptisms: 0, brood: 0, doze: 0, sleep: 0, shakes: 0, care: 0 }, saved),
       stats: numbers(fresh.stats, saved.stats),
       research: numbers(fresh.research, saved.research),
       partner: abnormality(saved.partner) ? saved.partner : null,
@@ -135,6 +165,6 @@ var Game = (function () {
     };
   }
 
-  return { create, restore, meet, tick, experiment, findExperiment, confess, takeCan, baptize };
+  return { create, restore, meet, tick, wake, experiment, findExperiment, confess, takeCan, baptize };
 })();
 if (typeof module !== 'undefined') module.exports = Game;
