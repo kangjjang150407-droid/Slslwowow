@@ -113,6 +113,7 @@
     $('abno').hidden = $('lab').hidden = !abno;
     const image = end === 'whitenight' ? end : partner; // 역병의사는 백야로 변한다
     $('abno').dataset.id = image || '';
+    $('stage').dataset.partner = partner || '';
     if (abno) {
       $('abno').firstElementChild.src = `img/${image}.webp`;
       $('abno').firstElementChild.alt = image === partner ? abno.name : '백야';

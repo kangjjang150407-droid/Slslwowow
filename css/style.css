@@ -97,22 +97,25 @@ small{display:block;font-size:13px}
 #abno[data-id=spider]{top:-3%;width:min(30%,240px);opacity:.45;transition:opacity .4s}
 #abno[data-id=spider] img{animation:none}
 .working #abno[data-id=spider],.cocooned #abno[data-id=spider]{opacity:1}
-#spiderlings{position:absolute;inset:0;pointer-events:none}
+/* --floor: 파우스트의 발이 닿는 높이. 발밑이 대사창에 가리지 않게 올려 세운다 */
+#stage[data-partner=spider]{--floor:74px}
+#stage[data-partner=spider] #figure{height:calc(97% - var(--floor));margin-bottom:var(--floor)}
+#spiderlings{position:absolute;inset:0 0 var(--floor);pointer-events:none}
 #spiderlings[hidden]{display:none}
-#spiderlings i{position:absolute;left:12%;bottom:11%;width:max(52px,11%);max-width:84px;margin-left:-28px;transition:left .8s,bottom .8s;animation:crawl 5s ease-in-out infinite alternate}
+#spiderlings i{position:absolute;left:12%;bottom:3%;width:clamp(44px,11%,76px);translate:-50% 0;transition:left .8s,bottom .8s;animation:crawl 5s ease-in-out infinite alternate}
 #spiderlings img{display:block;width:100%}
-#spiderlings i:nth-child(2){left:78%;bottom:13%;animation-duration:7s}
-#spiderlings i:nth-child(3){left:30%;bottom:16%;animation-duration:6s}
-#spiderlings i:nth-child(4){left:70%;bottom:18%;animation-duration:8s}
-#spiderlings i:nth-child(5){left:20%;bottom:19%;animation-duration:9s}
-#spiderlings i:nth-child(6){left:88%;bottom:20%;animation-duration:6s}
-#spiderlings i.near{left:calc(50% - 58px);bottom:10%;animation-duration:1.6s;animation-name:fidget}
-#spiderlings i.near:nth-child(2){left:50%;bottom:13%}
-#spiderlings i.near:nth-child(3){left:calc(50% + 56px);bottom:9%}
+#spiderlings i:nth-child(2){left:80%;bottom:6%;animation-duration:7s}
+#spiderlings i:nth-child(3){left:28%;bottom:8%;animation-duration:6s}
+#spiderlings i:nth-child(4){left:72%;bottom:2%;animation-duration:8s}
+#spiderlings i:nth-child(5){left:18%;bottom:10%;animation-duration:9s}
+#spiderlings i:nth-child(6){left:86%;bottom:11%;animation-duration:6s}
+/* 발 앞, 왼발 옆, 오른발 옆 */
+#spiderlings i.near{left:50%;bottom:-3%;animation-duration:1.6s;animation-name:fidget}
+#spiderlings i.near:nth-child(2){left:calc(50% - 48px);bottom:-1%}
+#spiderlings i.near:nth-child(3){left:calc(50% + 50px);bottom:-1%}
 @keyframes crawl{to{transform:translate(60px,-6px)}}
 @keyframes fidget{to{transform:translate(6px,-3px)}}
-/* 좁은 화면에서는 대사창에 가리지 않게 올린다 */
-@media(max-width:700px){#spiderlings{inset:0 0 13%}}
+@media(max-width:700px){#stage[data-partner=spider]{--floor:96px}}
 /* 파우스트가 거미줄 고치에 싸인다 */
 #cocoon{display:none;position:absolute;inset:-4% 10% 3%}
 #cocoon svg{display:block;width:100%;height:100%}
