@@ -16,6 +16,16 @@
 - `css/style.css`: 디자인과 주사 연출
 - `tests/`: 규칙 테스트 (`node --test`)
 
+## 안드로이드 APK
+
+안드로이드 SDK와 JDK 17 이상을 설치한 뒤 `ANDROID_HOME`을 설정하고 실행합니다.
+
+```
+cd android && ./gradlew assembleDebug
+```
+
+결과물은 `android/app/build/outputs/apk/debug/app-debug.apk`입니다. 안드로이드 8 이상에서 동작하며, 빌드할 때마다 최상위 폴더의 게임 파일을 담으므로 게임은 원래 파일만 고치면 됩니다. `android/debug.keystore`는 테스트용 공개 키라 스토어 출시에는 쓸 수 없습니다.
+
 ## 로컬 AI 반응 (시험 중, 게임에는 미연결)
 
 림버스 컴퍼니의 파우스트가 실험체가 된 설정으로, 주입과 대화에 AI가 대사로 답합니다. AI는 사용자의 브라우저 안에서 돌고 대화는 기기 밖으로 나가지 않습니다. 캐릭터의 권리는 Project Moon에 있으며 이 기능은 비공식 2차 창작입니다.

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 주사기 아이콘 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:rotation="45">
+        <path android:fillColor="#C8191E" android:pathData="M46,50H62V70H46Z" />
+        <path android:strokeColor="#E9E9E4" android:strokeWidth="3" android:strokeLineJoin="round"
+            android:pathData="M45,38H63V71H45Z" />
+        <path android:strokeColor="#E9E9E4" android:strokeWidth="3" android:strokeLineCap="round"
+            android:pathData="M54,72V86M54,37V26M46,25H62M63,46H57M63,54H57M63,62H57" />
+    </group>
+</vector>
