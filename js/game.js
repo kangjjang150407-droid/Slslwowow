@@ -13,8 +13,9 @@ var Game = (function () {
       // 실제로 한 일. 기억(log)을 잃어도 남아서 고해의 참거짓을 가린다
       deeds: { done: [], lowestHp: 100 },
       confessed: [],
+      care: 0, // 요정의 보살핌이 남은 시간(초)
       baptisms: 0, // 역병의사에게 받은 세례 횟수
-      end: null, // 'faint' 쓰러짐 | 'gone' 파도에 휩쓸림 | 'clear' 연구 완료 | 'whitenight' 백야 강림 (두개골만이 되돌릴 수 있다)
+      end: null, // 'faint' 쓰러짐 | 'gone' 파도에 휩쓸림 | 'eaten' 요정에게 먹힘 | 'clear' 연구 완료 | 'whitenight' 백야 강림 (두개골만이 되돌릴 수 있다)
     };
   }
 
@@ -22,7 +23,19 @@ var Game = (function () {
   function meet(state, id) {
     if (id !== null && !abnormality(id)) throw new Error('알 수 없는 환상체: ' + id);
     if (state.end === 'whitenight' && id === 'skull') return { ...state, partner: id, baptisms: 0, end: null };
+    // 보살핌을 받는 중에 요정 곁을 떠나면 먹이를 뺏기지 않으려는 요정들에게 먹힌다
+    if (!state.end && state.care > 0 && id !== null && id !== 'fairy') return { ...state, care: 0, stats: { ...state.stats, hp: 0 }, end: 'eaten' };
     return state.end ? state : { ...state, partner: id };
+  }
+
+  // 1초가 지났을 때. 보살핌을 받는 동안 조금씩 회복한다
+  function tick(state) {
+    if (state.end || !state.care) return state;
+    const { every, effects } = abnormality('fairy').care;
+    const care = state.care - 1;
+    const stats = { ...state.stats };
+    if (care % every === 0) for (const key in effects) stats[key] = clamp(stats[key] + effects[key]);
+    return { ...state, care, stats };
   }
 
   function findExperiment(partner, id) {
@@ -42,11 +55,13 @@ var Game = (function () {
       stats[key] = clamp(stats[key] + change);
     }
     const research = { ...state.research, [partner]: clamp(state.research[partner] + plan.research) };
+    const care = partner === 'fairy' && plan !== data.rest ? abnormality('fairy').care.seconds : state.care;
     const clear = Object.values(research).every(v => v >= 100);
     return {
       ...state,
       stats,
       research,
+      care,
       log: [...state.log, { partner, id }],
       deeds: {
         done: [...new Set([...state.deeds.done, `${partner}/${id}`])],
@@ -89,6 +104,6 @@ var Game = (function () {
     return { ...state, baptisms, stats };
   }
 
-  return { create, meet, experiment, findExperiment, confess, takeCan, baptize };
+  return { create, meet, tick, experiment, findExperiment, confess, takeCan, baptize };
 })();
 if (typeof module !== 'undefined') module.exports = Game;

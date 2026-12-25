@@ -8,13 +8,14 @@ const Character = require('../js/character.js');
 
 const start = partner => Game.meet(Game.create(), partner);
 const run = (state, ...ids) => ids.reduce(Game.experiment, state);
+const wait = (state, seconds) => Array.from({ length: seconds }).reduce(Game.tick, state);
 const withStats = (state, stats) => ({ ...state, stats: { ...state.stats, ...stats } });
 
 test('실험하면 수치와 그 환상체의 연구도가 변하고 원래 상태는 그대로다', () => {
   const before = start('skull');
   const after = run(before, 'touch');
   assert.deepEqual(after.stats, { hp: 80, sanity: 76, mood: 50 });
-  assert.deepEqual(after.research, { skull: 25, shrimp: 0, doctor: 0 });
+  assert.deepEqual(after.research, { skull: 25, shrimp: 0, doctor: 0, fairy: 0 });
   assert.deepEqual(after.log, [{ partner: 'skull', id: 'touch' }]);
   assert.equal(before.stats.hp, 100);
 });
@@ -47,9 +48,9 @@ test('정신력이 0이면 체력 피해가 두 배다', () => {
 });
 
 test('모든 환상체의 연구도를 채우면 완료다', () => {
-  const s = { ...start('skull'), research: { skull: 90, shrimp: 100, doctor: 100 } };
+  const s = { ...start('skull'), research: { skull: 90, shrimp: 100, doctor: 100, fairy: 100 } };
   assert.equal(run(s, 'observe').end, 'clear');
-  assert.equal(run({ ...s, research: { skull: 90, shrimp: 99, doctor: 100 } }, 'observe').end, null);
+  assert.equal(run({ ...s, research: { skull: 90, shrimp: 99, doctor: 100, fairy: 100 } }, 'observe').end, null);
 });
 
 test('환상체의 도움을 받으면 완료할 수 있다', () => {
@@ -61,6 +62,8 @@ test('환상체의 도움을 받으면 완료할 수 있다', () => {
   for (let i = 0; i < 4; i++) s = run(Game.takeCan(s).state, 'analyze');
   s = Game.meet(s, 'doctor');
   for (let i = 0; i < 4; i++) s = run(Game.baptize(s), 'feather');
+  s = Game.meet(s, 'fairy');
+  for (let i = 0; i < 4; i++) s = run(wait(s, 60), 'dust', 'rest');
   assert.equal(s.end, 'clear');
 });
 
@@ -132,4 +135,25 @@ test('세례는 회복시키지만 열두 번째에 백야가 나타나 끝난�
   assert.deepEqual(back.research, s.research);
   assert.equal(run(back, 'observe').research.skull, 10);
   assert.equal(Game.baptize(start('skull')).baptisms, 0);
+});
+
+test('요정과 실험하면 1분 동안 보살핌을 받아 회복한다', () => {
+  assert.equal(run(start('fairy'), 'rest').care, 0);
+  let s = run(withStats(start('fairy'), { hp: 50 }), 'observe');
+  assert.equal(s.care, 60);
+  s = wait(s, 30);
+  assert.deepEqual([s.care, s.stats.hp, s.stats.mood], [30, 70, 60]);
+  assert.equal(run(s, 'observe').care, 60);
+  s = wait(s, 100);
+  assert.deepEqual([s.care, s.stats.hp], [0, 90]);
+});
+
+test('보살핌을 받는 중에 다른 환상체에게 가면 먹힌다', () => {
+  const s = run(start('fairy'), 'observe');
+  assert.equal(Game.meet(s, 'fairy').end, null);
+  const eaten = Game.meet(s, 'skull');
+  assert.deepEqual([eaten.end, eaten.care, eaten.stats.hp], ['eaten', 0, 0]);
+  assert.equal(Game.tick(eaten), eaten);
+  assert.equal(Game.meet(eaten, 'skull').end, 'eaten');
+  assert.equal(Game.meet(wait(s, 60), 'skull').end, null);
 });

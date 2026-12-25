@@ -73,6 +73,22 @@ var GameData = {
         '일어나라, 나의 첫 번째 사도여. 아침이 왔음을 온 땅에 알리라.',
       ],
     },
+    // 실험한 대상을 작은 요정들이 한동안 따라다니며 치유한다. 그동안 다른 환상체에게 가면 먹힌다
+    {
+      id: 'fairy',
+      name: '요정의 보살핌',
+      arrival: '날개 두 쌍을 단 요정이 작은 요정 무리를 거느리고 내려와, 알아들을 수 없는 말로 속삭인다.',
+      line: '처음 듣는 언어군요. 파우스트가 모르는 말이라면 기록할 가치가 있습니다.',
+      care: { seconds: 60, every: 3, effects: { hp: 2, mood: 1 } }, // every 초마다 effects 만큼 회복
+      experiments: [
+        { id: 'observe', name: '날갯짓 관찰하기', hint: '안전하지만 느리다', effects: { sanity: -4 }, research: 10,
+          scene: '파우스트가 요정의 날갯짓을 관찰하자 작은 요정들이 파우스트 곁을 맴돌기 시작했다.', line: '날갯짓은 초당 스물네 번. 작은 개체들이 파우스트를 따라오는군요.' },
+        { id: 'speech', name: '요정의 말 받아 적기', hint: '정신력이 많이 깎인다', effects: { sanity: -15 }, research: 18,
+          scene: '파우스트가 알아들을 수 없는 요정의 말을 오래 받아 적었고, 작은 요정들이 곁을 맴돈다.', line: '같은 단어가 자꾸 나옵니다. 파우스트의 추측으로는… 식사와 관련된 말이군요.' },
+        { id: 'dust', name: '날개 가루 채취하기', hint: '체력과 정신력이 깎인다', effects: { hp: -14, sanity: -8 }, research: 25,
+          scene: '파우스트가 요정의 날개 가루를 채취하다 손을 베였고, 작은 요정들이 상처에 모여들었다.', line: '상처에 유난히 빨리 모여드네요. 치료라기에는 관심이 지나칩니다.' },
+      ],
+    },
   ],
 };
 if (typeof module !== 'undefined') module.exports = GameData;

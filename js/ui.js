@@ -17,6 +17,8 @@
     `<button type="button" id="partner-${a.id}" data-id="${a.id}"><img src="img/${a.id}.webp" alt=""><span>${a.name}<small id="research-${a.id}"></small><span class="bar"><i id="progress-${a.id}"></i></span></span></button>`).join('');
   $('sins').innerHTML = sins.map(s => `<button type="button" id="sin-${s.id}" value="${s.id}">${s.text}</button>`).join('');
 
+  $('fairies').innerHTML = '<i><img src="img/fairy.webp" alt=""></i>'.repeat(5);
+
   // AI 가 켜져 있으면 AI 대사를, 아니면 고정 대사를 보여 준다
   async function speak(fixed, ask, isTalk = false) {
     const mine = ++turn;
@@ -35,9 +37,9 @@
   // 표정이 바뀔 때 깜빡이지 않도록 미리 받아 둔다
   for (const name in Character.stands) new Image().src = `img/${name}.webp`;
 
-  function render() {
-    const { stats, research, partner, log, end } = state;
-    const locked = Boolean(end) || timer !== 0;
+  // 파우스트의 상태만 다시 그린다. 1초마다 바뀌는 값이라 버튼을 건드리지 않는다
+  function renderBody() {
+    const { stats, care, end } = state;
     GameData.stats.forEach(s => {
       $('bar-' + s.id).style.width = stats[s.id] + '%';
       $('val-' + s.id).textContent = stats[s.id];
@@ -48,6 +50,16 @@
     $('stage').classList.toggle('over', end === 'faint');
     $('stage').classList.toggle('gone', end === 'gone');
     $('stage').classList.toggle('whitenight', end === 'whitenight');
+    $('stage').classList.toggle('eaten', end === 'eaten');
+    $('fairies').hidden = !care && end !== 'eaten';
+    $('care-left').hidden = !care;
+    $('care-left').textContent = `작은 요정들이 보살피는 중: ${care}초`;
+  }
+
+  function render() {
+    const { research, partner, log, end } = state;
+    const locked = Boolean(end) || timer !== 0;
+    renderBody();
     $('message').textContent = line;
 
     const abno = abnormalities.find(a => a.id === partner);
@@ -70,6 +82,7 @@
     $('confession').hidden = partner !== 'skull';
     $('vending').hidden = partner !== 'shrimp';
     $('take-can').disabled = locked;
+    $('care').hidden = partner !== 'fairy';
     $('clinic').hidden = partner !== 'doctor';
     $('baptize').disabled = locked;
     $('baptisms').textContent = `지금까지 받은 세례: ${state.baptisms}번`;
@@ -100,6 +113,7 @@
     $('abno').classList.remove('true', 'false');
     if (state.end === 'whitenight') { slay(); return; }
     state = Game.meet(state, abno.id);
+    if (state.end) { announce(Character.lines[state.end]); return; }
     speak(abno.line, chat => chat.event(abno.arrival, state, abno.line));
   });
   // 두개골이 빛나며 백야를 처치하고 파우스트가 돌아온다
@@ -193,10 +207,21 @@
     speak('', chat => chat.say(text), true);
   });
 
+  setInterval(() => {
+    if (!state.care || state.end) return;
+    state = Game.tick(state);
+    renderBody();
+  }, 1000);
+
   // 게시 페이지가 새 버전으로 바뀔 때 진행 상태를 이어 간다
   const hot = window.claude && window.claude.hot;
   const start = saved => {
-    if (saved && saved.state && saved.state.research) ({ state, line } = saved);
+    if (saved && saved.state && saved.state.research) {
+      // 그사이 새로 생긴 환상체나 값은 처음 상태로 채운다
+      const fresh = Game.create();
+      state = { ...fresh, ...saved.state, research: { ...fresh.research, ...saved.state.research } };
+      line = saved.line;
+    }
     render();
   };
   if (hot && hot.snapshot) hot.snapshot(() => ({ state, line }));

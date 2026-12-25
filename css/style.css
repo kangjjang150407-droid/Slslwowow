@@ -73,6 +73,22 @@ small{display:block;font-size:13px}
 .slaying::after{content:'';position:absolute;inset:0;z-index:1;background:radial-gradient(circle,#fff8dd,#fff3c400 75%);animation:holy 2.4s ease-in both}
 @keyframes holy{0%,40%{opacity:0}100%{opacity:1}}
 #stage.slaying #message{z-index:3}
+#abno[data-id=fairy]{top:4%}
+/* 작은 요정들이 파우스트 곁을 맴돈다 */
+#fairies{position:absolute;inset:0;pointer-events:none}
+#fairies[hidden]{display:none}
+#fairies i{position:absolute;left:50%;top:45%;width:13%;margin-left:-6.5%;animation:orbit 7s linear infinite}
+#fairies img{display:block;width:100%;filter:drop-shadow(0 0 8px #7ff5dc)}
+#fairies i:nth-child(2){top:25%;animation-duration:9s;animation-delay:-2s}
+#fairies i:nth-child(3){top:62%;animation-duration:8s;animation-delay:-5s;animation-direction:reverse}
+#fairies i:nth-child(4){top:35%;animation-duration:6s;animation-delay:-4s;animation-direction:reverse}
+#fairies i:nth-child(5){top:75%;animation-duration:10s;animation-delay:-7s}
+@keyframes orbit{0%,100%{transform:translate(-260%,0)}25%{transform:translate(0,-60%) scale(.8)}50%{transform:translate(260%,0)}75%{transform:translate(0,60%) scale(1.15)}}
+/* 요정들이 한꺼번에 몰려들어 먹어 치운다 */
+.eaten #stand{opacity:0;transition:opacity .6s .5s}
+.eaten #fairies i{animation-duration:.7s}
+.eaten #fairies{animation:swarm 2.4s ease-in both}
+@keyframes swarm{60%{opacity:1;transform:scale(1.2);filter:hue-rotate(190deg) saturate(2)}100%{opacity:0;transform:scale(.3)}}
 /* 건네받는 캔 */
 #cans{position:absolute;left:30%;top:46%;display:flex;gap:10px}
 .can{width:26px;height:46px;border:3px solid #0b0b0b;border-radius:6px;opacity:0;animation:give 1.2s ease-out}
