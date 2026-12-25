@@ -17,9 +17,10 @@ var Game = (function () {
       doze: 0, // 공허한 꿈이 모은 빛
       sleep: 0, // 잠든 뒤 영혼을 빼앗기기까지 남은 시간(초)
       shakes: 0, // 깨어나려면 더 깨워야 하는 횟수
+      tale: 0, // 늙은 여인의 이야기를 들은 시간(초). 방을 나가면 0으로 돌아간다
       care: 0, // 요정의 보살핌이 남은 시간(초)
       baptisms: 0, // 역병의사에게 받은 세례 횟수
-      end: null, // 'faint' 쓰러짐 | 'gone' 파도에 휩쓸림 | 'eaten' 요정에게 먹힘 | 'cocoon' 고치가 됨 | 'swallowed' 통째로 먹힘 | 'dreaming' 영혼을 빼앗김 | 'clear' 연구 완료 | 'whitenight' 백야 강림 (두개골만이 되돌릴 수 있다)
+      end: null, // 'faint' 쓰러짐 | 'gone' 파도에 휩쓸림 | 'eaten' 요정에게 먹힘 | 'cocoon' 고치가 됨 | 'swallowed' 통째로 먹힘 | 'dreaming' 영혼을 빼앗김 | 'audience' 영원한 청중이 됨 | 'clear' 연구 완료 | 'whitenight' 백야 강림 (두개골만이 되돌릴 수 있다)
     };
   }
 
@@ -27,17 +28,22 @@ var Game = (function () {
   function meet(state, id) {
     if (id !== null && !abnormality(id)) throw new Error('알 수 없는 환상체: ' + id);
     if (state.sleep) return state;
-    if (state.end === 'whitenight' && id === 'skull') return { ...state, partner: id, baptisms: 0, end: null };
+    if (state.end === 'whitenight' && id === 'skull') return { ...state, partner: id, baptisms: 0, tale: 0, end: null };
     // 보살핌을 받는 중에 요정 곁을 떠나면 먹이를 뺏기지 않으려는 요정들에게 먹힌다
     if (!state.end && state.care > 0 && id !== null && id !== 'fairy') return { ...state, care: 0, stats: { ...state.stats, hp: 0 }, end: 'eaten' };
-    return state.end ? state : { ...state, partner: id };
+    return state.end ? state : { ...state, partner: id, tale: 0 };
   }
 
-  // 1초가 지났을 때. 보살핌을 받으면 조금씩 회복하고, 잠들어 있으면 영혼을 빼앗길 때가 다가온다
+  const tells = state => (state.partner ? abnormality(state.partner).tale : undefined);
+  // 시간이 흐르면 상태가 변하는 중인지
+  const isTicking = state => !state.end && Boolean(state.care || state.sleep || tells(state));
+
+  // 1초가 지났을 때. 보살핌을 받으면 조금씩 회복하고, 잠들어 있으면 영혼을 빼앗길 때가 다가오고,
+  // 이야기를 듣고 있으면 저주가 정신을 물들인다
   function tick(state) {
-    if (state.end || (!state.care && !state.sleep)) return state;
+    if (!isTicking(state)) return state;
     const stats = { ...state.stats };
-    let { care, sleep } = state;
+    let { care, sleep, tale } = state;
     if (care) {
       const { every, effects } = abnormality('fairy').care;
       care -= 1;
@@ -48,7 +54,13 @@ var Game = (function () {
       stats.mood = clamp(stats.mood + 1); // 행복한 꿈을 꾼다
       if (!sleep) return { ...state, care, sleep, stats: { ...stats, hp: 0 }, end: 'dreaming' };
     }
-    return { ...state, care, sleep, stats };
+    const story = tells(state);
+    if (story) {
+      tale += 1;
+      if (tale % story.every === 0) stats.sanity = clamp(stats.sanity + story.sanity);
+      if (tale % story.every === 0 && !stats.sanity) return { ...state, care, sleep, tale, stats, end: 'audience' };
+    }
+    return { ...state, care, sleep, tale, stats };
   }
 
   const isClear = research => Object.values(research).every(v => v >= 100);
@@ -83,6 +95,7 @@ var Game = (function () {
     const broken = state.stats.sanity <= 0; // 정신력이 바닥나면 체력 피해가 두 배
     const stats = { ...state.stats };
     for (const key in plan.effects) {
+      if (key === 'sanity' && plan === data.rest && tells(state)) continue; // 이야기 속에서는 쉬어도 정신이 쉬지 못한다
       let change = plan.effects[key];
       if (broken && key === 'hp' && change < 0) change *= 2;
       stats[key] = clamp(stats[key] + change);
@@ -154,7 +167,7 @@ var Game = (function () {
     const list = value => (Array.isArray(value) ? value : []);
     return {
       ...fresh,
-      ...numbers({ baptisms: 0, brood: 0, doze: 0, sleep: 0, shakes: 0, care: 0 }, saved),
+      ...numbers({ baptisms: 0, brood: 0, doze: 0, sleep: 0, shakes: 0, tale: 0, care: 0 }, saved),
       stats: numbers(fresh.stats, saved.stats),
       research: numbers(fresh.research, saved.research),
       partner: abnormality(saved.partner) ? saved.partner : null,
@@ -165,6 +178,6 @@ var Game = (function () {
     };
   }
 
-  return { create, restore, meet, tick, wake, experiment, findExperiment, confess, takeCan, baptize };
+  return { create, restore, meet, isTicking, tick, wake, experiment, findExperiment, confess, takeCan, baptize };
 })();
 if (typeof module !== 'undefined') module.exports = Game;

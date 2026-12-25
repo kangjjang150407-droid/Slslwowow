@@ -16,7 +16,7 @@ test('실험하면 수치와 그 환상체의 연구도가 변하고 원래 상�
   const before = start('skull');
   const after = run(before, 'touch');
   assert.deepEqual(after.stats, { hp: 80, sanity: 76, mood: 50 });
-  assert.deepEqual(after.research, { skull: 25, shrimp: 0, doctor: 0, fairy: 0, spider: 0, lantern: 0, dream: 0 });
+  assert.deepEqual(after.research, { skull: 25, shrimp: 0, doctor: 0, fairy: 0, spider: 0, lantern: 0, dream: 0, crone: 0 });
   assert.deepEqual(after.log, [{ partner: 'skull', id: 'touch' }]);
   assert.equal(before.stats.hp, 100);
 });
@@ -49,9 +49,9 @@ test('정신력이 0이면 체력 피해가 두 배다', () => {
 });
 
 test('모든 환상체의 연구도를 채우면 완료다', () => {
-  const s = { ...start('skull'), research: { skull: 90, shrimp: 100, doctor: 100, fairy: 100, spider: 100, lantern: 100, dream: 100 } };
+  const s = { ...start('skull'), research: { skull: 90, shrimp: 100, doctor: 100, fairy: 100, spider: 100, lantern: 100, dream: 100, crone: 100 } };
   assert.equal(run(s, 'observe').end, 'clear');
-  assert.equal(run({ ...s, research: { skull: 90, shrimp: 99, doctor: 100, fairy: 100, spider: 100, lantern: 100, dream: 100 } }, 'observe').end, null);
+  assert.equal(run({ ...s, research: { skull: 90, shrimp: 99, doctor: 100, fairy: 100, spider: 100, lantern: 100, dream: 100, crone: 100 } }, 'observe').end, null);
 });
 
 test('환상체의 도움을 받으면 완료할 수 있다', () => {
@@ -71,6 +71,8 @@ test('환상체의 도움을 받으면 완료할 수 있다', () => {
   s = run(s, 'smell', 'smell', 'feed', 'smell', 'feed', 'observe', 'feed', 'feed');
   s = Game.meet(s, 'dream');
   for (let i = 0; i < 6; i++) s = rouse(run(s, 'rest', 'rest', 'whisper'));
+  s = Game.meet(s, 'crone');
+  s = run(s, 'creak', 'creak', 'creak', 'creak', 'creak', 'creak', 'creak', 'creak', 'creak');
   assert.equal(s.end, 'clear');
 });
 
@@ -225,4 +227,25 @@ test('여러 번 깨우면 꿈의 기록을 가지고 일어난다', () => {
   const up = rouse(s);
   assert.deepEqual([up.sleep, up.stats.mood, up.research.dream], [0, 35, 42]);
   assert.equal(Game.wake(up), up);
+});
+
+test('방에 있는 동안 이야기가 정신력을 깎고, 방을 나가면 멈춘다', () => {
+  const s = start('crone');
+  assert.equal(wait(s, 4).stats.sanity, 80);
+  const heard = wait(s, 10);
+  assert.deepEqual([heard.tale, heard.stats.sanity], [10, 74]);
+  assert.deepEqual(run(withStats(heard, { hp: 50 }), 'rest').stats, { hp: 56, sanity: 74, mood: 55 }); // 쉬어도 정신력은 그대로다
+  const out = Game.meet(heard, null);
+  assert.deepEqual([out.partner, out.tale, Game.isTicking(out)], [null, 0, false]);
+  assert.equal(wait(out, 60), out);
+  assert.equal(wait(Game.meet(heard, 'skull'), 60).stats.sanity, 74);
+});
+
+test('이야기를 듣다 정신력이 바닥나면 영원한 청중이 된다', () => {
+  const s = wait(withStats(start('crone'), { sanity: 5 }), 9);
+  assert.deepEqual([s.end, s.stats.sanity], [null, 2]);
+  const last = wait(s, 1);
+  assert.deepEqual([last.end, last.stats.sanity], ['audience', 0]);
+  assert.equal(Game.meet(last, null), last);
+  assert.equal(wait(last, 10), last);
 });

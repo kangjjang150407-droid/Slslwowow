@@ -146,6 +146,19 @@ small{display:block;font-size:13px}
 #sleeping{position:fixed;z-index:5;left:12px;right:12px;bottom:12px;max-width:560px;margin:auto;padding:16px;border:2px solid var(--red);border-radius:16px;background:var(--paper)}
 #sleeping[hidden]{display:none}
 #wake{min-height:60px;border-color:var(--red);background:#3a1a1c;font-size:20px;touch-action:manipulation}
+/* 늙은 여인은 흔들의자에 앉아 끝없이 이야기한다 */
+#abno[data-id=crone]{z-index:1;left:1%;top:auto;bottom:4%;height:54%;width:auto;animation:none}
+#abno[data-id=crone] img{width:auto;height:100%;transform-origin:45% 100%;animation:rock 3.6s ease-in-out infinite alternate}
+@keyframes rock{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+#tale{position:absolute;z-index:2;top:14px;max-width:calc(100% - 32px);margin:0;padding:8px 18px;border-radius:12px;background:#1b1622e6;color:#cdbfe0;font-size:19px;text-align:center;word-break:keep-all}
+/* 이야기가 얼굴을 가리지 않게 파우스트를 그만큼 작게 세운다 */
+#stage[data-partner=crone] #figure{height:calc(97% - 68px)}
+#tale[hidden]{display:none}
+#cracks{filter:drop-shadow(2px 2px 0 #a39db0);position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#cracks path{fill:none;stroke:#050505;stroke-width:6;stroke-linejoin:bevel;opacity:0;transition:opacity 1.5s}
+#cracks path.on{opacity:1}
+.audience #stand{filter:grayscale(1) brightness(.45);transition:filter 3s}
+@media(max-width:700px){#abno[data-id=crone]{bottom:20%;height:46%}#tale{font-size:16px;top:8px}}
 /* 건네받는 캔 */
 #cans{position:absolute;left:30%;top:46%;display:flex;gap:10px}
 .can{width:26px;height:46px;border:3px solid #0b0b0b;border-radius:6px;opacity:0;animation:give 1.2s ease-out}

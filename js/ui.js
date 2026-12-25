@@ -24,6 +24,7 @@
   $('spiderlings').innerHTML = '<i><img src="img/spiderling.webp" alt=""></i>'.repeat(nestSize + 3);
 
   const { charge } = abnormalities.find(a => a.id === 'dream').sleep;
+  const { tale: story } = abnormalities.find(a => a.id === 'crone');
   const { luredAt } = abnormalities.find(a => a.id === 'lantern');
 
   // 환상체를 잠깐 빛나게 한다. 빛 번짐은 그리기 무거워서 켜 두지 않는다
@@ -75,6 +76,14 @@
     $('sleep-left').textContent = `꿈에서 나오지 않으려 합니다. 영혼을 빼앗기기까지 ${sleep}초, 깨울 횟수 ${state.shakes}번`;
     $('stage').classList.toggle('swallowed', end === 'swallowed');
     $('lured').textContent = stats.mood >= luredAt ? '지금은 방심하고 있습니다.' : '지금은 경계하고 있습니다.';
+    // 이야기는 한 구절씩 넘어가고, 방은 이야기를 감당하지 못해 금이 간다
+    const telling = state.partner === 'crone';
+    const page = Math.floor(state.tale / story.every);
+    $('stage').classList.toggle('audience', end === 'audience');
+    $('mind').textContent = `남은 정신력: ${stats.sanity}`;
+    $('tale').hidden = !telling;
+    $('tale').textContent = end === 'audience' ? story.ending : page ? story.lines[(page - 1) % story.lines.length] : story.opening;
+    [...$('cracks').children].forEach((e, i) => e.classList.toggle('on', telling && (end === 'audience' || page > i * 2)));
     $('fairies').hidden = !care && end !== 'eaten';
     $('care-left').hidden = !care;
     $('care-left').textContent = `작은 요정들이 보살피는 중: ${care}초`;
@@ -118,7 +127,7 @@
       $('abno').firstElementChild.src = `img/${image}.webp`;
       $('abno').firstElementChild.alt = image === partner ? abno.name : '백야';
       $('experiments').innerHTML = [...abno.experiments, GameData.rest].map(e =>
-        `<button type="button" id="do-${e.id}" data-id="${e.id}"${locked ? ' disabled' : ''}>${e.name}<small>${e.hint}${e.research ? `, 연구도 +${e.research}` : ''}</small></button>`).join('');
+        `<button type="button" id="do-${e.id}" data-id="${e.id}"${locked ? ' disabled' : ''}>${e.name}<small>${e === GameData.rest && abno.tale ? '정신력은 회복되지 않는다' : e.hint}${e.research ? `, 연구도 +${e.research}` : ''}</small></button>`).join('');
     }
     abnormalities.forEach(a => {
       $('partner-' + a.id).setAttribute('aria-pressed', a === abno);
@@ -135,6 +144,8 @@
     [...$('spiderlings').children].forEach((e, i) => e.classList.toggle('near', i < state.brood));
     $('doze').hidden = partner !== 'dream';
     $('charge').textContent = `모인 빛: ${state.doze} / ${charge}`;
+    $('story').hidden = partner !== 'crone';
+    $('leave').disabled = locked;
     $('lure').hidden = partner !== 'lantern';
     $('care').hidden = partner !== 'fairy';
     $('clinic').hidden = partner !== 'doctor';
@@ -233,6 +244,11 @@
       speak(Character.lines.wake, chat => chat.event('파우스트가 환상체가 보여 준 행복한 꿈에서 깨어났다.', state, Character.lines.wake));
     }
   });
+  $('leave').addEventListener('click', () => {
+    if (timer || state.end || state.partner !== 'crone') return;
+    state = Game.meet(state, null);
+    speak(Character.lines.leave, chat => chat.event('파우스트가 늙은 여인의 이야기를 끊고 방에서 나왔다.', state, Character.lines.leave));
+  });
   $('take-can').addEventListener('click', () => {
     const { state: next, cans } = Game.takeCan(state);
     if (!cans) return;
@@ -286,7 +302,9 @@
 
   setInterval(() => {
     // 화면을 보지 않는 동안에는 시간도 멈춘다
-    if (state.end || document.hidden || (!state.care && !state.sleep)) return;
+    if (document.hidden || !Game.isTicking(state)) return;
+    // 실험하거나 AI 가 답을 만드는 동안에는 이야기도 기다려 준다
+    if (state.partner === 'crone' && (timer || line === '…')) return;
     state = Game.tick(state);
     if (state.end) { announce(Character.lines[state.end]); return; }
     Save.write('auto', state, spoken());
