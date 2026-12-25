@@ -107,6 +107,24 @@ var GameData = {
           scene: '파우스트가 발밑의 새끼 거미들을 밟지 않도록 조심스럽게 비켜 주었다.', line: '지나가세요. 파우스트는 불필요한 원한을 사지 않습니다.' },
       ],
     },
+    // 꽃으로 유인한다. 기분이 luredAt 이상이면 방심한 것이라, 다가가거나(near) 쉬면 통째로 먹힌다
+    {
+      id: 'lantern',
+      name: '고기 초롱',
+      arrival: '격리실 바닥에 박힌 허연 덩어리가 눈만 내놓은 채, 연둣빛으로 빛나는 꽃 한 송이를 흔든다.',
+      line: '꽃이 한 송이 피어 있군요. 그 아래의 눈은 못 본 척해 드리겠습니다.',
+      luredAt: 80,
+      experiments: [
+        { id: 'observe', name: '꽃빛 바라보기', hint: '기분이 좋아진다', effects: { sanity: -3, mood: 10 }, research: 10,
+          scene: '파우스트가 연둣빛으로 빛나는 꽃을 멀리서 바라보았다.', line: '발광 성분은 알 수 없지만 보기에 나쁘지 않네요. 그게 목적이겠지요.' },
+        { id: 'smell', name: '꽃향기 맡아 보기', hint: '가까이 다가간다, 정신력과 기분이 오른다', effects: { sanity: 8, mood: 16 }, research: 14, near: true,
+          scene: '파우스트가 가까이 다가가 빛나는 꽃의 향기를 맡았다.', line: '달콤한 향이군요. 경계심이 옅어지는 것까지 기록해 두겠습니다.' },
+        { id: 'feed', name: '멀리서 먹이 던지기', hint: '정신이 번쩍 든다, 정신력과 기분이 깎인다', effects: { sanity: -10, mood: -18 }, research: 16,
+          scene: '파우스트가 멀리서 던진 고기를 땅속의 거대한 입이 순식간에 통째로 삼켰다.', line: '삼키는 데 1초도 걸리지 않는군요. 파우스트는 한 걸음 물러나겠습니다.' },
+        { id: 'poke', name: '몸통 찔러 보기', hint: '가까이 다가간다, 체력이 깎인다', effects: { hp: -18, mood: -6 }, research: 25, near: true,
+          scene: '파우스트가 바닥에 박힌 허연 몸통을 찔렀다가 몸부림에 부딪혀 다쳤다.', line: '바위처럼 보여도 고기였습니다. 땅 위로 나온 부분은 일부에 불과해요.' },
+      ],
+    },
   ],
 };
 if (typeof module !== 'undefined') module.exports = GameData;

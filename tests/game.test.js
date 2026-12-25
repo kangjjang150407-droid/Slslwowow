@@ -15,7 +15,7 @@ test('실험하면 수치와 그 환상체의 연구도가 변하고 원래 상�
   const before = start('skull');
   const after = run(before, 'touch');
   assert.deepEqual(after.stats, { hp: 80, sanity: 76, mood: 50 });
-  assert.deepEqual(after.research, { skull: 25, shrimp: 0, doctor: 0, fairy: 0, spider: 0 });
+  assert.deepEqual(after.research, { skull: 25, shrimp: 0, doctor: 0, fairy: 0, spider: 0, lantern: 0 });
   assert.deepEqual(after.log, [{ partner: 'skull', id: 'touch' }]);
   assert.equal(before.stats.hp, 100);
 });
@@ -48,9 +48,9 @@ test('정신력이 0이면 체력 피해가 두 배다', () => {
 });
 
 test('모든 환상체의 연구도를 채우면 완료다', () => {
-  const s = { ...start('skull'), research: { skull: 90, shrimp: 100, doctor: 100, fairy: 100, spider: 100 } };
+  const s = { ...start('skull'), research: { skull: 90, shrimp: 100, doctor: 100, fairy: 100, spider: 100, lantern: 100 } };
   assert.equal(run(s, 'observe').end, 'clear');
-  assert.equal(run({ ...s, research: { skull: 90, shrimp: 99, doctor: 100, fairy: 100, spider: 100 } }, 'observe').end, null);
+  assert.equal(run({ ...s, research: { skull: 90, shrimp: 99, doctor: 100, fairy: 100, spider: 100, lantern: 100 } }, 'observe').end, null);
 });
 
 test('환상체의 도움을 받으면 완료할 수 있다', () => {
@@ -66,6 +66,8 @@ test('환상체의 도움을 받으면 완료할 수 있다', () => {
   for (let i = 0; i < 4; i++) s = run(wait(s, 60), 'dust', 'rest');
   s = Game.meet(wait(s, 60), 'spider');
   for (let i = 0; i < 4; i++) s = run(s, 'senses', 'look');
+  s = withStats(Game.meet(s, 'lantern'), { mood: 50 });
+  s = run(s, 'smell', 'smell', 'feed', 'smell', 'feed', 'observe', 'feed', 'feed');
   assert.equal(s.end, 'clear');
 });
 
@@ -189,4 +191,16 @@ test('망가지거나 옛 저장은 걸러 내고 빠진 값은 채운다', () =
   assert.deepEqual(s.stats, { hp: 40, sanity: 80, mood: 100 });
   assert.deepEqual([s.research.skull, s.research.spider, s.partner, s.log.length, s.care], [30, 0, null, 1, 0]);
   assert.equal('사라진환상체' in s.research, false);
+});
+
+test('꽃에 홀려 방심한 채 다가가거나 쉬면 먹힌다', () => {
+  const s = run(start('lantern'), 'smell', 'smell'); // 기분 82
+  assert.equal(s.end, null);
+  for (const id of ['smell', 'poke', 'rest']) {
+    const { end, stats } = run(s, id);
+    assert.deepEqual([end, stats.hp], ['swallowed', 0]);
+  }
+  assert.equal(run(s, 'observe').end, null); // 멀리서 보는 것은 안전하다
+  assert.equal(run(s, 'feed', 'smell').end, null); // 정신이 들면 다시 다가갈 수 있다
+  assert.equal(run(Game.meet(s, 'skull'), 'touch', 'rest').end, null); // 다른 환상체 앞에서는 상관없다
 });

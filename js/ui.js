@@ -23,6 +23,8 @@
   const { brood: nestSize } = abnormalities.find(a => a.id === 'spider');
   $('spiderlings').innerHTML = '<i><img src="img/spiderling.webp" alt=""></i>'.repeat(nestSize + 3);
 
+  const { luredAt } = abnormalities.find(a => a.id === 'lantern');
+
   // 환상체를 잠깐 빛나게 한다. 빛 번짐은 그리기 무거워서 켜 두지 않는다
   let glowTimer = 0;
   function glow(kind) {
@@ -66,6 +68,8 @@
     $('stage').classList.toggle('whitenight', end === 'whitenight');
     $('stage').classList.toggle('eaten', end === 'eaten');
     $('stage').classList.toggle('cocooned', end === 'cocoon');
+    $('stage').classList.toggle('swallowed', end === 'swallowed');
+    $('lured').textContent = stats.mood >= luredAt ? '지금은 방심하고 있습니다.' : '지금은 경계하고 있습니다.';
     $('fairies').hidden = !care && end !== 'eaten';
     $('care-left').hidden = !care;
     $('care-left').textContent = `작은 요정들이 보살피는 중: ${care}초`;
@@ -123,6 +127,7 @@
     $('nest').hidden = $('spiderlings').hidden = partner !== 'spider';
     $('brood').textContent = `발밑의 새끼 거미: ${state.brood}마리${state.brood >= nestSize ? ', 발 디딜 틈이 없습니다' : ''}`;
     [...$('spiderlings').children].forEach((e, i) => e.classList.toggle('near', i < state.brood));
+    $('lure').hidden = partner !== 'lantern';
     $('care').hidden = partner !== 'fairy';
     $('clinic').hidden = partner !== 'doctor';
     $('baptize').disabled = locked;

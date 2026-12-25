@@ -16,7 +16,7 @@ var Game = (function () {
       brood: 0, // 발밑에 모인 새끼 거미 수
       care: 0, // 요정의 보살핌이 남은 시간(초)
       baptisms: 0, // 역병의사에게 받은 세례 횟수
-      end: null, // 'faint' 쓰러짐 | 'gone' 파도에 휩쓸림 | 'eaten' 요정에게 먹힘 | 'cocoon' 고치가 됨 | 'clear' 연구 완료 | 'whitenight' 백야 강림 (두개골만이 되돌릴 수 있다)
+      end: null, // 'faint' 쓰러짐 | 'gone' 파도에 휩쓸림 | 'eaten' 요정에게 먹힘 | 'cocoon' 고치가 됨 | 'swallowed' 통째로 먹힘 | 'clear' 연구 완료 | 'whitenight' 백야 강림 (두개골만이 되돌릴 수 있다)
     };
   }
 
@@ -46,11 +46,15 @@ var Game = (function () {
   function experiment(state, id) {
     if (state.end || !state.partner) return state;
     const { partner } = state;
+    const { brood: nest, luredAt } = abnormality(partner);
     const plan = findExperiment(partner, id);
     if (!plan) throw new Error('알 수 없는 실험: ' + id);
-    const nest = abnormality(partner).brood;
     // 새끼를 밟으면 어미가 대상을 고치로 만든다
     if (plan.near && state.brood >= nest) return { ...state, brood: 0, stats: { ...state.stats, hp: 0 }, end: 'cocoon' };
+    // 꽃에 홀려 방심한 채 다가가거나 쉬면 먹힌다
+    if (luredAt && state.stats.mood >= luredAt && (plan.near || plan === data.rest)) {
+      return { ...state, stats: { ...state.stats, hp: 0 }, end: 'swallowed' };
+    }
     const brood = !nest ? state.brood : plan.clears ? 0 : Math.min(nest, state.brood + 1);
     const broken = state.stats.sanity <= 0; // 정신력이 바닥나면 체력 피해가 두 배
     const stats = { ...state.stats };
