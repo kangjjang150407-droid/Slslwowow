@@ -92,6 +92,32 @@ small{display:block;font-size:13px}
 .eaten #fairies i{animation-duration:.7s}
 .eaten #fairies{animation:swarm 2.4s ease-in both}
 @keyframes swarm{60%{opacity:1;transform:scale(1.2);filter:hue-rotate(190deg) saturate(2)}100%{opacity:0;transform:scale(.3)}}
+/* 거미봉오리는 천장의 어둠 속에 숨어 있다 */
+#abno[data-id=spider]{top:-3%;width:min(30%,240px);opacity:.45;transition:opacity .4s}
+#abno[data-id=spider] img{animation:none}
+.working #abno[data-id=spider],.cocooned #abno[data-id=spider]{opacity:1}
+#spiderlings{position:absolute;inset:0;pointer-events:none}
+#spiderlings[hidden]{display:none}
+#spiderlings i{position:absolute;left:12%;bottom:17%;width:34px;transition:left .8s,bottom .8s;animation:crawl 5s ease-in-out infinite alternate}
+#spiderlings svg{display:block;width:100%}
+#spiderlings i:nth-child(2){left:78%;bottom:20%;animation-duration:7s}
+#spiderlings i:nth-child(3){left:30%;bottom:24%;animation-duration:6s}
+#spiderlings i:nth-child(4){left:66%;bottom:27%;animation-duration:8s}
+#spiderlings i:nth-child(5){left:20%;bottom:28%;animation-duration:9s}
+#spiderlings i:nth-child(6){left:86%;bottom:29%;animation-duration:6s}
+#spiderlings i.near{left:calc(50% - 52px);bottom:18%;animation-duration:1.6s;animation-name:fidget}
+#spiderlings i.near:nth-child(2){left:calc(50% - 16px);bottom:20%}
+#spiderlings i.near:nth-child(3){left:calc(50% + 22px);bottom:17%}
+@keyframes crawl{to{transform:translate(60px,-6px)}}
+@keyframes fidget{to{transform:translate(6px,-3px)}}
+/* 좁은 화면에서는 대사창에 가리지 않게 올린다 */
+@media(max-width:700px){#spiderlings{inset:0 0 9%}}
+/* 파우스트가 거미줄 고치에 싸인다 */
+#cocoon{display:none;position:absolute;inset:-4% 10% 3%}
+#cocoon svg{display:block;width:100%;height:100%}
+.cocooned #cocoon{display:block;animation:wrap 1.6s ease-out both}
+.cocooned #stand{opacity:0;transition:opacity .4s 1.1s}
+@keyframes wrap{0%{clip-path:inset(100% 0 0)}100%{clip-path:inset(0)}}
 /* 건네받는 캔 */
 #cans{position:absolute;left:30%;top:46%;display:flex;gap:10px}
 .can{width:26px;height:46px;border:3px solid #0b0b0b;border-radius:6px;opacity:0;animation:give 1.2s ease-out}

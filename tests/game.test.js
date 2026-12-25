@@ -15,7 +15,7 @@ test('실험하면 수치와 그 환상체의 연구도가 변하고 원래 상�
   const before = start('skull');
   const after = run(before, 'touch');
   assert.deepEqual(after.stats, { hp: 80, sanity: 76, mood: 50 });
-  assert.deepEqual(after.research, { skull: 25, shrimp: 0, doctor: 0, fairy: 0 });
+  assert.deepEqual(after.research, { skull: 25, shrimp: 0, doctor: 0, fairy: 0, spider: 0 });
   assert.deepEqual(after.log, [{ partner: 'skull', id: 'touch' }]);
   assert.equal(before.stats.hp, 100);
 });
@@ -48,9 +48,9 @@ test('정신력이 0이면 체력 피해가 두 배다', () => {
 });
 
 test('모든 환상체의 연구도를 채우면 완료다', () => {
-  const s = { ...start('skull'), research: { skull: 90, shrimp: 100, doctor: 100, fairy: 100 } };
+  const s = { ...start('skull'), research: { skull: 90, shrimp: 100, doctor: 100, fairy: 100, spider: 100 } };
   assert.equal(run(s, 'observe').end, 'clear');
-  assert.equal(run({ ...s, research: { skull: 90, shrimp: 99, doctor: 100, fairy: 100 } }, 'observe').end, null);
+  assert.equal(run({ ...s, research: { skull: 90, shrimp: 99, doctor: 100, fairy: 100, spider: 100 } }, 'observe').end, null);
 });
 
 test('환상체의 도움을 받으면 완료할 수 있다', () => {
@@ -64,6 +64,8 @@ test('환상체의 도움을 받으면 완료할 수 있다', () => {
   for (let i = 0; i < 4; i++) s = run(Game.baptize(s), 'feather');
   s = Game.meet(s, 'fairy');
   for (let i = 0; i < 4; i++) s = run(wait(s, 60), 'dust', 'rest');
+  s = Game.meet(wait(s, 60), 'spider');
+  for (let i = 0; i < 4; i++) s = run(s, 'senses', 'look');
   assert.equal(s.end, 'clear');
 });
 
@@ -156,4 +158,16 @@ test('보살핌을 받는 중에 다른 환상체에게 가면 먹힌다', () =>
   assert.equal(Game.tick(eaten), eaten);
   assert.equal(Game.meet(eaten, 'skull').end, 'eaten');
   assert.equal(Game.meet(wait(s, 60), 'skull').end, null);
+});
+
+test('새끼 거미가 가득 모인 채 다가가면 고치가 된다', () => {
+  let s = run(start('spider'), 'observe', 'silk', 'rest');
+  assert.deepEqual([s.brood, s.end], [3, null]);
+  assert.equal(run(s, 'observe').end, null); // 제자리에 있으면 밟지 않는다
+  assert.equal(run(s, 'observe').brood, 3);
+  const cocoon = run(s, 'silk');
+  assert.deepEqual([cocoon.end, cocoon.stats.hp, cocoon.research.spider], ['cocoon', 0, s.research.spider]);
+  s = run(s, 'look');
+  assert.deepEqual([s.brood, run(s, 'silk').end], [0, null]);
+  assert.equal(run(Game.meet(s, 'skull'), 'touch').brood, 0); // 다른 환상체와 있을 때는 모이지 않는다
 });
