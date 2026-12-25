@@ -2,10 +2,11 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const Game = require('../js/game.js');
+const Character = require('../js/character.js');
 const Faust = require('../ai/faust.js');
 const Reaction = require('../ai/reaction.js');
 const state = Game.inject(Game.create(), 'giggle', 1);
-const FALLBACK = { text: Faust.fallback.giggle, source: 'fallback' };
+const FALLBACK = { text: Character.lines.giggle, source: 'fallback' };
 
 test('AI 답에서 대사만 뽑는다', () => {
   assert.equal(Reaction.clean('<think>음</think>\n파우스트: "맥박이 빨라졌네요. 파우스트는 침착합니다. 셋째 문장입니다."\n설명'),
@@ -43,12 +44,12 @@ test('앞선 주입과 대화를 기억한다', async () => {
 
 test('상태에 맞는 스탠딩을 고르고 그림 파일이 모두 있다', () => {
   const after = (...plan) => plan.reduce((s, [id, dose]) => Game.inject(s, id, dose), Game.create());
-  assert.equal(Faust.stand(Game.create()), 'calm');
-  assert.equal(Faust.stand(Game.create(), true), 'explain');
-  assert.equal(Faust.stand(after(['giggle', 1])), 'smile');
-  assert.equal(Faust.stand(after(['giggle', 2])), 'laugh');
-  assert.equal(Faust.stand(after(['rest', 1])), 'smirk');
-  assert.equal(Faust.stand(after(['grow', 3], ['grow', 3], ['grow', 2])), 'pain');
-  assert.equal(Faust.stand(after(['glitch', 2])), 'worn');
-  for (const name in Faust.stands) assert.ok(require('node:fs').existsSync(`${__dirname}/../ai/img/${name}.webp`));
+  assert.equal(Character.stand(Game.create()), 'calm');
+  assert.equal(Character.stand(Game.create(), true), 'explain');
+  assert.equal(Character.stand(after(['giggle', 1])), 'smile');
+  assert.equal(Character.stand(after(['giggle', 2])), 'laugh');
+  assert.equal(Character.stand(after(['rest', 1])), 'smirk');
+  assert.equal(Character.stand(after(['grow', 3], ['grow', 3], ['grow', 2])), 'pain');
+  assert.equal(Character.stand(after(['glitch', 2])), 'worn');
+  for (const name in Character.stands) assert.ok(require('node:fs').existsSync(`${__dirname}/../img/${name}.webp`));
 });

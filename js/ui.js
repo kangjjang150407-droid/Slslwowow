@@ -17,10 +17,13 @@
   $('doses').innerHTML = GameData.doses.map(n => radio('dose', n, `<span>${n}칸</span>`)).join('');
 
   function message() {
-    if (state.over) return '말랑이가 기절했다. 새 실험체를 불러오자.';
+    if (state.over) return Character.lines.faint;
     const last = state.log[state.log.length - 1];
-    return last ? drugOf(last.drugId).reaction : '약품을 골라 말랑이에게 주입해 보자.';
+    return Character.lines[last ? last.drugId : 'start'];
   }
+
+  // 표정이 바뀔 때 깜빡이지 않도록 미리 받아 둔다
+  for (const name in Character.stands) new Image().src = `img/${name}.webp`;
 
   function render() {
     const { stats, size, color, log, over } = state;
@@ -32,14 +35,13 @@
     $('dose-' + dose).checked = true;
     $('liquid').style.fill = drugOf(drugId).color;
     $('liquid').style.transform = `scaleX(${dose / Math.max(...GameData.doses)})`;
-    $('body').style.transform = `scale(${size})`;
-    // 주사기는 몸 크기에 맞춰 오른쪽 가장자리 바로 옆에서 대기한다
-    $('syringe-pos').style.transform = `translate(${145 * size - 88}px, 60px)`;
-    $('subject').style.setProperty('--skin', color);
-    $('spots').style.opacity = stats.mutation / 100;
-    // 기분에 따라 입꼬리가 오르내린다
-    $('mouth').setAttribute('d', `M172 230Q200 ${230 + (stats.mood - 40) * 0.6} 228 230`);
-    $('subject').classList.toggle('over', over);
+    const stand = Character.stand(state);
+    $('stand').src = `img/${stand}.webp`;
+    $('stand').alt = `${Character.name}, ${Character.stands[stand]}`;
+    // 마지막 약품 색이 몸 둘레에 번지고, 변이가 클수록 짙어진다
+    $('stand').style.filter = color ? `drop-shadow(0 0 ${6 + stats.mutation / 5}px ${color})` : '';
+    $('figure').style.transform = `scale(${size})`;
+    $('stage').classList.toggle('over', over);
     $('message').textContent = message();
     $('inject').disabled = over || timer !== 0;
     $('log').innerHTML = log.length
@@ -52,10 +54,10 @@
   $('inject').addEventListener('click', () => {
     if (timer || state.over) return;
     const picked = [drugId, dose]; // 연출 중 선택이 바뀌어도 누른 순간의 값으로 주입
-    $('subject').classList.add('injecting');
+    $('stage').classList.add('injecting');
     timer = setTimeout(() => {
       timer = 0;
-      $('subject').classList.remove('injecting');
+      $('stage').classList.remove('injecting');
       state = Game.inject(state, ...picked);
       render();
     }, INJECT_MS);
@@ -64,7 +66,7 @@
   $('reset').addEventListener('click', () => {
     clearTimeout(timer);
     timer = 0;
-    $('subject').classList.remove('injecting');
+    $('stage').classList.remove('injecting');
     state = Game.create();
     render();
   });

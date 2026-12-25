@@ -3,35 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>말랑이 실험실</title>
-<meta name="claude:search" content="가상의 약품을 주사기로 젤리 캐릭터에게 주입하고 반응을 관찰하는 실험 게임의 기본 틀. 약품과 용량을 골라 주입하면 색, 크기, 표정과 체력, 기분, 변이 수치가 바뀐다. 노란 실험실 배경의 만화풍 시뮬레이션.">
+<title>파우스트 실험실</title>
+<meta name="claude:search" content="가상의 약품을 주사기로 실험체 파우스트에게 주입하고 반응을 관찰하는 비공식 팬 실험 게임의 기본 틀. 약품과 용량을 골라 주입하면 표정과 자세, 크기, 대사와 체력, 기분, 변이 수치가 바뀐다. 어두운 흑백 실험실 배경의 만화풍 시뮬레이션.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <header>
-  <h1>말랑이 실험실</h1>
+  <h1>파우스트 실험실</h1>
   <button id="reset" type="button">새 실험체</button>
 </header>
 <main>
   <section id="stage" aria-label="실험체">
-    <svg id="subject" viewBox="-30 0 520 330" role="img" aria-label="젤리 실험체 말랑이">
-      <ellipse class="shadow" cx="200" cy="306" rx="140" ry="16"/>
-      <g id="body">
-        <path class="skin" d="M70 300C40 300 48 240 62 190C80 110 130 60 200 60C270 60 320 110 338 190C352 240 360 300 330 300Z"/>
-        <path class="shine" d="M112 150C124 118 146 100 170 92"/>
-        <g id="spots"><circle cx="110" cy="235" r="13"/><circle cx="292" cy="225" r="17"/><circle cx="262" cy="110" r="10"/><circle cx="318" cy="268" r="8"/><circle cx="90" cy="275" r="8"/></g>
-        <g id="eyes"><ellipse cx="160" cy="190" rx="13" ry="18"/><ellipse cx="240" cy="190" rx="13" ry="18"/></g>
-        <path id="mouth" d=""/>
-      </g>
-      <g id="syringe-pos"><g id="syringe">
-        <path class="needle" d="M300 170H345"/>
-        <rect class="tube" x="345" y="154" width="44" height="32" rx="4"/>
-        <rect id="liquid" x="348" y="157" width="38" height="26"/>
-        <path class="needle" d="M389 170H398M398 156V184"/></g>
-      </g>
-    </svg>
+    <div id="figure">
+      <img id="stand" alt="">
+      <svg id="syringe" viewBox="0 0 104 34" aria-hidden="true">
+        <path class="needle" d="M2 17H47"/>
+        <rect class="tube" x="47" y="3" width="44" height="28" rx="4"/>
+        <rect id="liquid" x="50" y="6" width="38" height="22"/>
+        <path class="needle" d="M91 17H100M100 4V30"/>
+      </svg>
+    </div>
     <p id="message" role="status"></p>
   </section>
   <section id="panel" aria-label="조작판">
@@ -41,9 +34,11 @@
     <button id="inject" type="button">주입하기</button>
     <h2>실험 기록</h2>
     <ol id="log"></ol>
+    <small>림버스 컴퍼니(Project Moon)의 캐릭터를 빌린 비공식 팬 게임입니다.</small>
   </section>
 </main>
 <script src="js/data.js"></script>
+<script src="js/character.js"></script>
 <script src="js/game.js"></script>
 <script src="js/ui.js"></script>
 </body>

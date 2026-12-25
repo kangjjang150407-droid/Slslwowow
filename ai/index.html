@@ -12,7 +12,7 @@
 body{height:100vh}
 header{background:#0b0b0b}
 main{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);width:100%;min-height:0}
-#stand{background:#0b0b0b url(img/lab.webp) 50% 100%/cover}
+#stand{background:#0b0b0b url(../img/lab.webp) 50% 100%/cover}
 #stand img{display:block;width:100%;height:100%;padding-top:16px;object-fit:contain;object-position:50% 100%}
 #desk{display:flex;flex-direction:column;gap:16px;padding:16px;overflow-y:auto;background:var(--paper)}
 button,input,select{border:2px solid #6b6c6a;background:var(--soft);color:var(--ink)}
@@ -45,6 +45,7 @@ progress{width:100%;accent-color:var(--red)}
 </main>
 <script src="../js/data.js"></script>
 <script src="../js/game.js"></script>
+<script src="../js/character.js"></script>
 <script src="faust.js"></script>
 <script src="reaction.js"></script>
 <script type="module">
@@ -58,12 +59,12 @@ $('model').innerHTML = MODELS.map(m => `<option value="${m.id}">${m.name}, 메�
 $('drugs').innerHTML = GameData.drugs.map(d => `<button type="button" data-drug="${d.id}">${d.name}</button>`).join('');
 
 // 표정이 바뀔 때 깜빡이지 않도록 미리 받아 둔다
-for (const name in Faust.stands) new Image().src = `img/${name}.webp`;
+for (const name in Character.stands) new Image().src = `../img/${name}.webp`;
 function showStand(talking) {
-  const name = Faust.stand(state, talking);
+  const name = Character.stand(state, talking);
   const img = document.querySelector('#stand img');
-  img.src = `img/${name}.webp`;
-  img.alt = `파우스트, ${Faust.stands[name]}`;
+  img.src = `../img/${name}.webp`;
+  img.alt = `파우스트, ${Character.stands[name]}`;
 }
 
 function setBusy(busy) {

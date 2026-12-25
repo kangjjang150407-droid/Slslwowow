@@ -1,36 +1,31 @@
-:root{color-scheme:light;--wall:#ffd23f;--floor:#f5a800;--ink:#2b1a3d;--paper:#fff;--soft:#f1edf5}
+:root{color-scheme:dark;--paper:#161717;--ink:#e9e9e4;--soft:#2a2b2b;--line:#6b6c6a;--red:#c8191e}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;min-height:100vh;background:var(--wall);color:var(--ink);font:16px/1.5 'Gowun Dodum',sans-serif;display:flex;flex-direction:column}
+body{margin:0;height:100vh;background:var(--paper);color:var(--ink);font:16px/1.5 'Gowun Dodum',sans-serif;display:flex;flex-direction:column}
 h1,h2,legend,button,#message,b{font-family:Jua,sans-serif;font-weight:400}
-header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 24px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 24px;background:#0b0b0b}
 h1{margin:0;font-size:34px;line-height:1.1}
 h2,legend{margin:0;padding:0;font-size:18px}
-button{min-height:44px;padding:8px 18px;border:3px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);font-size:17px;cursor:pointer}
+button{min-height:44px;padding:8px 18px;border:2px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);font-size:17px;cursor:pointer}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible,label:has(:focus-visible){outline:3px solid #3a86ff;outline-offset:2px}
-main{flex:1;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+main{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 
 /* 실험체 */
-#stage{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;padding:16px;background:linear-gradient(var(--wall) 66%,var(--floor) 66%)}
-#subject{width:100%;max-width:560px;max-height:62vh;--skin:#8fd3ff}
-#body{transform-origin:200px 300px;transition:transform .5s cubic-bezier(.3,1.8,.5,1)}
-.shadow{fill:var(--ink);opacity:.25}
-.skin{fill:var(--skin);stroke:var(--ink);stroke-width:7;transition:fill .5s}
-.shine{fill:none;stroke:#fff;stroke-width:12;stroke-linecap:round;opacity:.75}
-#spots{fill:var(--ink);transition:opacity .5s}
-#eyes{fill:var(--ink);transform-origin:200px 190px}
-.over #eyes{transform:scaleY(.15)}
-#mouth{fill:none;stroke:var(--ink);stroke-width:7;stroke-linecap:round}
-.needle{fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round}
-.tube{fill:#fff;stroke:var(--ink);stroke-width:5}
-#liquid{transform-origin:348px 170px}
+#stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden;background:#0b0b0b url(../img/lab.webp) 50% 100%/cover}
+/* 가장 커졌을 때(1.2배)도 머리가 잘리지 않는 높이 */
+#figure{position:relative;flex:none;height:82%;aspect-ratio:2/3;transform-origin:50% 100%;transition:transform .5s cubic-bezier(.3,1.8,.5,1)}
+#stand{display:block;width:100%;height:100%;transition:filter .5s}
+.over #stand{opacity:.6}
+#syringe{position:absolute;left:78%;top:24%;width:28%}
+.needle{fill:none;stroke:#e9e9e4;stroke-width:3;stroke-linecap:round}
+.tube{fill:#0b0b0b;stroke:#e9e9e4;stroke-width:3}
+#liquid{transform-origin:50px 17px}
 .injecting #syringe{animation:inject .7s}
-.injecting #eyes{transform:scaleY(.4)}
-@keyframes inject{40%,75%{transform:translateX(-40px)}}
-#message{margin:0;padding:10px 18px;min-height:48px;border-radius:12px;background:var(--ink);color:#fff;font-size:19px;text-align:center}
+@keyframes inject{40%,75%{transform:translateX(-52%)}}
+#message{word-break:keep-all;position:absolute;bottom:16px;max-width:calc(100% - 32px);margin:0;padding:10px 18px;border-radius:12px;background:#0b0b0be6;color:var(--ink);font-size:19px;text-align:center}
 
 /* 조작판 */
-#panel{display:flex;flex-direction:column;gap:16px;padding:24px;background:var(--paper)}
+#panel{display:flex;flex-direction:column;gap:16px;padding:24px;overflow-y:auto;background:var(--paper)}
 .stat{display:grid;grid-template-columns:44px minmax(0,1fr) 36px;gap:10px;align-items:center}
 .stat b{text-align:right}
 .bar{height:14px;border-radius:7px;background:var(--soft);overflow:hidden}
@@ -41,12 +36,12 @@ legend{margin-bottom:8px}
 #doses{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
 label{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:8px 12px;border:3px solid transparent;border-radius:12px;background:var(--soft);cursor:pointer}
 #drugs label{justify-content:flex-start}
-label:has(:checked){border-color:var(--ink);background:var(--wall)}
+label:has(:checked){border-color:var(--red);background:#3a1a1c}
 label input{position:absolute;opacity:0}
 small{display:block;font-size:13px}
-.vial{flex:none;width:16px;height:32px;border:3px solid var(--ink);border-radius:3px 3px 8px 8px;background:linear-gradient(#fff 30%,var(--c) 30%)}
-#inject{min-height:56px;background:var(--ink);color:#fff;font-size:21px}
-#log{margin:0;padding-left:28px;max-height:130px;overflow-y:auto}
+.vial{flex:none;width:16px;height:32px;border:3px solid var(--ink);border-radius:3px 3px 8px 8px;background:linear-gradient(#0b0b0b 30%,var(--c) 30%)}
+#inject{min-height:56px;border-color:var(--red);background:var(--red);color:#fff;font-size:21px}
+#log{flex:none;margin:0;padding-left:28px;max-height:130px;overflow-y:auto}
 #log .empty{list-style:none;margin-left:-28px}
-@media(max-width:700px){main{grid-template-columns:minmax(0,1fr)}#subject{max-height:38vh}header{padding:12px 16px}h1{font-size:28px}#panel{padding:16px}#drugs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){body{height:auto}main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}#stage{height:52vh}#message{font-size:17px}header{padding:12px 16px}h1{font-size:28px}#panel{padding:16px}#drugs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

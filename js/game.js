@@ -6,7 +6,7 @@ var Game = (function () {
   function create() {
     const stats = {};
     data.stats.forEach(s => { stats[s.id] = s.start; });
-    return { stats, size: 1, color: data.baseColor, log: [], over: false };
+    return { stats, size: 1, color: null, log: [], over: false };
   }
 
   function inject(state, drugId, dose) {

@@ -1,10 +1,11 @@
 // 로컬 AI 반응 (아직 게임에 연결하지 않음)
 // 수치와 승패는 js/game.js 가 정하고, AI 는 대사만 만든다.
-// AI 가 느리거나 배역에서 벗어나면 ai/faust.js 의 고정 대사로 대신한다.
+// AI 가 느리거나 배역에서 벗어나면 js/character.js 의 고정 대사로 대신한다.
 var Reaction = (function () {
   const node = typeof module !== 'undefined';
   const data = node ? require('../js/data.js') : GameData;
   const persona = node ? require('./faust.js') : Faust;
+  const { lines } = node ? require('../js/character.js') : Character;
   const MAX_LENGTH = 90;
   const MAX_TURNS = 4; // 기억하는 최근 대화 수. 길면 느려지고 작은 모델은 산만해진다
 
@@ -81,10 +82,10 @@ var Reaction = (function () {
     return {
       inject(state) {
         const last = state.log[state.log.length - 1];
-        return reply(situation(state), persona.fallback[state.over ? 'faint' : last.drugId]);
+        return reply(situation(state), lines[state.over ? 'faint' : last.drugId]);
       },
       say(text) {
-        return reply(String(text).trim().slice(0, 200), persona.fallback.say);
+        return reply(String(text).trim().slice(0, 200), lines.say);
       },
     };
   }
