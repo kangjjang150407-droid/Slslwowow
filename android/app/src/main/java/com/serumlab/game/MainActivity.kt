@@ -38,6 +38,7 @@ class MainActivity : Activity() {
 
         web = WebView(this).apply {
             settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true // 진행 상황 저장
             settings.textZoom = 100
             settings.allowFileAccess = false
             overScrollMode = WebView.OVER_SCROLL_NEVER

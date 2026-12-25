@@ -110,6 +110,27 @@ var Game = (function () {
     return { ...state, baptisms, stats };
   }
 
-  return { create, meet, tick, experiment, findExperiment, confess, takeCan, baptize };
+  // 저장해 둔 상태를 되살린다. 저장한 뒤 새로 생긴 값은 처음 값으로 채우고, 없어진 환상체와 실험은 뺀다
+  function restore(saved) {
+    if (!saved || typeof saved !== 'object' || !saved.stats || !saved.research) return null;
+    const fresh = create();
+    const numbers = (base, from) => Object.fromEntries(Object.keys(base).map(k =>
+      [k, Number.isFinite(from[k]) ? clamp(from[k]) : base[k]]));
+    const deeds = saved.deeds || fresh.deeds;
+    const list = value => (Array.isArray(value) ? value : []);
+    return {
+      ...fresh,
+      ...numbers({ baptisms: 0, brood: 0, care: 0 }, saved),
+      stats: numbers(fresh.stats, saved.stats),
+      research: numbers(fresh.research, saved.research),
+      partner: abnormality(saved.partner) ? saved.partner : null,
+      log: list(saved.log).filter(e => e && abnormality(e.partner) && findExperiment(e.partner, e.id)),
+      deeds: { done: list(deeds.done), ...numbers({ lowestHp: 100 }, deeds) },
+      confessed: list(saved.confessed),
+      end: typeof saved.end === 'string' ? saved.end : null,
+    };
+  }
+
+  return { create, restore, meet, tick, experiment, findExperiment, confess, takeCan, baptize };
 })();
 if (typeof module !== 'undefined') module.exports = Game;

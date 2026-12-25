@@ -171,3 +171,22 @@ test('새끼 거미가 가득 모인 채 다가가면 고치가 된다', () => {
   assert.deepEqual([s.brood, run(s, 'silk').end], [0, null]);
   assert.equal(run(Game.meet(s, 'skull'), 'touch').brood, 0); // 다른 환상체와 있을 때는 모이지 않는다
 });
+
+test('저장한 상태를 그대로 되살린다', () => {
+  let s = run(start('spider'), 'observe', 'silk');
+  s = Game.confess(run(Game.meet(s, 'skull'), 'touch'), 'thorn').state;
+  s = run(Game.meet(s, 'fairy'), 'dust');
+  assert.deepEqual(Game.restore(JSON.parse(JSON.stringify(s))), s);
+  assert.deepEqual(Game.restore(Game.create()), Game.create());
+});
+
+test('망가지거나 옛 저장은 걸러 내고 빠진 값은 채운다', () => {
+  for (const bad of [null, 1, 'x', {}, { stats: {} }]) assert.equal(Game.restore(bad), null);
+  const s = Game.restore({
+    stats: { hp: 40, sanity: 'x', mood: 999 }, research: { skull: 30, 사라진환상체: 5 }, partner: '없음',
+    log: [{ partner: 'skull', id: 'touch' }, { partner: '없음', id: 'x' }, { partner: 'skull', id: '없음' }, null],
+  });
+  assert.deepEqual(s.stats, { hp: 40, sanity: 80, mood: 100 });
+  assert.deepEqual([s.research.skull, s.research.spider, s.partner, s.log.length, s.care], [30, 0, null, 1, 0]);
+  assert.equal('사라진환상체' in s.research, false);
+});

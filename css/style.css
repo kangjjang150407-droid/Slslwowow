@@ -34,6 +34,7 @@ main{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);grid-temp
 section{display:flex;flex-direction:column;gap:8px}
 #panel p{margin:0}
 small{display:block;font-size:13px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #partners,#experiments,#sins{display:grid;gap:8px}
 #experiments{grid-template-columns:repeat(2,minmax(0,1fr))}
 #partners button,#experiments button,#sins button{text-align:left;font-size:16px}

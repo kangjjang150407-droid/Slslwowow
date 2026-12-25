@@ -71,7 +71,30 @@
     $('care-left').textContent = `작은 요정들이 보살피는 중: ${care}초`;
   }
 
+  // 체크포인트의 시각과 연구도를 보여 준다
+  let checkpoint = Save.read('checkpoint');
+  let canSave = true;
+  function renderSave() {
+    $('checkpoint-save').disabled = Boolean(state.end) || timer !== 0;
+    $('checkpoint-load').disabled = !checkpoint;
+    if (!canSave) {
+      $('checkpoint-info').textContent = '이 기기에서는 저장할 수 없습니다. 앱이라면 새 APK를 설치해 주세요.';
+    } else if (!checkpoint) {
+      $('checkpoint-info').textContent = '저장한 체크포인트가 없습니다. 하던 진행은 자동으로 저장됩니다.';
+    } else {
+      const values = Object.values(checkpoint.state.research);
+      const average = Math.round(values.reduce((a, b) => a + b, 0) / values.length);
+      const when = new Date(checkpoint.time).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      $('checkpoint-info').textContent = `체크포인트: ${when}, 전체 연구도 ${average}%, 체력 ${checkpoint.state.stats.hp}`;
+    }
+  }
+
+  // '…' 는 AI 가 답을 만드는 중이라는 표시라서 저장하지 않는다
+  const spoken = () => (line === '…' ? Character.lines.start : line);
+
   function render() {
+    canSave = Save.write('auto', state, spoken());
+    renderSave();
     const { research, partner, log, end } = state;
     const locked = Boolean(end) || timer !== 0;
     renderBody();
@@ -160,14 +183,28 @@
     }, WORK_MS);
     render();
   });
-  $('reset').addEventListener('click', () => {
+  // 진행 중이던 연출과 AI 대사를 멈추고 다른 상태로 옮겨 간다
+  function jump(next, text) {
     clearTimeout(timer);
     timer = 0;
     $('stage').classList.remove('working', 'slaying');
-    state = Game.create();
+    $('abno').classList.remove('true', 'false');
+    $('cans').innerHTML = '';
+    state = next;
     const chat = App.chat();
     if (chat) chat.forget();
-    announce(Character.lines.start);
+    announce(text);
+  }
+  $('reset').addEventListener('click', () => jump(Game.create(), Character.lines.start));
+  $('checkpoint-save').addEventListener('click', () => {
+    if (timer || state.end) return;
+    canSave = Save.write('checkpoint', state, spoken());
+    if (canSave) checkpoint = Save.read('checkpoint');
+    renderSave();
+    if (canSave) $('checkpoint-info').textContent = `저장했습니다. ${$('checkpoint-info').textContent}`;
+  });
+  $('checkpoint-load').addEventListener('click', () => {
+    if (checkpoint) jump(checkpoint.state, checkpoint.line);
   });
 
   $('take-can').addEventListener('click', () => {
@@ -224,17 +261,18 @@
   setInterval(() => {
     if (!state.care || state.end) return;
     state = Game.tick(state);
+    Save.write('auto', state, spoken());
     renderBody();
   }, 1000);
 
   // 게시 페이지가 새 버전으로 바뀔 때 진행 상태를 이어 간다
   const hot = window.claude && window.claude.hot;
   const start = saved => {
-    if (saved && saved.state && saved.state.research) {
-      // 그사이 새로 생긴 환상체나 값은 처음 상태로 채운다
-      const fresh = Game.create();
-      state = { ...fresh, ...saved.state, research: { ...fresh.research, ...saved.state.research } };
-      line = saved.line;
+    const live = saved && Game.restore(saved.state);
+    const last = live ? { state: live, line: saved.line } : Save.read('auto');
+    if (last) {
+      state = last.state;
+      line = last.line || line;
     }
     render();
   };
