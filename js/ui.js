@@ -21,8 +21,7 @@
 
   // 새끼 거미: 앞의 몇 마리는 발밑에 모이고 나머지는 바닥을 돌아다닌다
   const { brood: nestSize } = abnormalities.find(a => a.id === 'spider');
-  const SPIDERLING = '<svg viewBox="0 0 40 26"><path d="M13 13 5 5 1 12M13 15 4 14 1 22M15 17 8 20 7 25M27 13l8-8 4 7M27 15l9-1 3 8M25 17l7 3 1 5" fill="none" stroke="#0b0b0b" stroke-width="2.5"/><ellipse cx="20" cy="14" rx="9" ry="8" fill="#26232c" stroke="#0b0b0b" stroke-width="2"/><circle cx="17" cy="14" r="2" fill="#ff2a20"/><circle cx="23" cy="14" r="2" fill="#ff2a20"/></svg>';
-  $('spiderlings').innerHTML = `<i>${SPIDERLING}</i>`.repeat(nestSize + 3);
+  $('spiderlings').innerHTML = '<i><img src="img/spiderling.webp" alt=""></i>'.repeat(nestSize + 3);
 
   // 환상체를 잠깐 빛나게 한다. 빛 번짐은 그리기 무거워서 켜 두지 않는다
   let glowTimer = 0;

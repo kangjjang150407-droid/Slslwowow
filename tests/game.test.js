@@ -114,7 +114,7 @@ test('상태에 맞는 스탠딩을 고르고 그림 파일이 모두 있다', (
   assert.equal(Character.stand(withStats(start('skull'), { hp: 30 })), 'pain');
   assert.equal(Character.stand(withStats(start('skull'), { sanity: 10 })), 'worn');
   assert.equal(Character.stand({ ...start('skull'), end: 'clear' }), 'laugh');
-  for (const name of [...Object.keys(Character.stands), ...Data.abnormalities.map(a => a.id), 'whitenight']) {
+  for (const name of [...Object.keys(Character.stands), ...Data.abnormalities.map(a => a.id), 'whitenight', 'spiderling']) {
     assert.ok(fs.existsSync(`${__dirname}/../img/${name}.webp`), name);
   }
 });

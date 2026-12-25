@@ -98,20 +98,20 @@ small{display:block;font-size:13px}
 .working #abno[data-id=spider],.cocooned #abno[data-id=spider]{opacity:1}
 #spiderlings{position:absolute;inset:0;pointer-events:none}
 #spiderlings[hidden]{display:none}
-#spiderlings i{position:absolute;left:12%;bottom:17%;width:34px;transition:left .8s,bottom .8s;animation:crawl 5s ease-in-out infinite alternate}
-#spiderlings svg{display:block;width:100%}
-#spiderlings i:nth-child(2){left:78%;bottom:20%;animation-duration:7s}
-#spiderlings i:nth-child(3){left:30%;bottom:24%;animation-duration:6s}
-#spiderlings i:nth-child(4){left:66%;bottom:27%;animation-duration:8s}
-#spiderlings i:nth-child(5){left:20%;bottom:28%;animation-duration:9s}
-#spiderlings i:nth-child(6){left:86%;bottom:29%;animation-duration:6s}
-#spiderlings i.near{left:calc(50% - 52px);bottom:18%;animation-duration:1.6s;animation-name:fidget}
-#spiderlings i.near:nth-child(2){left:calc(50% - 16px);bottom:20%}
-#spiderlings i.near:nth-child(3){left:calc(50% + 22px);bottom:17%}
+#spiderlings i{position:absolute;left:12%;bottom:11%;width:max(52px,11%);max-width:84px;margin-left:-28px;transition:left .8s,bottom .8s;animation:crawl 5s ease-in-out infinite alternate}
+#spiderlings img{display:block;width:100%}
+#spiderlings i:nth-child(2){left:78%;bottom:13%;animation-duration:7s}
+#spiderlings i:nth-child(3){left:30%;bottom:16%;animation-duration:6s}
+#spiderlings i:nth-child(4){left:70%;bottom:18%;animation-duration:8s}
+#spiderlings i:nth-child(5){left:20%;bottom:19%;animation-duration:9s}
+#spiderlings i:nth-child(6){left:88%;bottom:20%;animation-duration:6s}
+#spiderlings i.near{left:calc(50% - 58px);bottom:10%;animation-duration:1.6s;animation-name:fidget}
+#spiderlings i.near:nth-child(2){left:50%;bottom:13%}
+#spiderlings i.near:nth-child(3){left:calc(50% + 56px);bottom:9%}
 @keyframes crawl{to{transform:translate(60px,-6px)}}
 @keyframes fidget{to{transform:translate(6px,-3px)}}
 /* 좁은 화면에서는 대사창에 가리지 않게 올린다 */
-@media(max-width:700px){#spiderlings{inset:0 0 9%}}
+@media(max-width:700px){#spiderlings{inset:0 0 13%}}
 /* 파우스트가 거미줄 고치에 싸인다 */
 #cocoon{display:none;position:absolute;inset:-4% 10% 3%}
 #cocoon svg{display:block;width:100%;height:100%}
