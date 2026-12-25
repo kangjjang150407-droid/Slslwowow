@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">파우스트 실험실</string>
+    <string name="app_name">로보토미 코퍼레이션</string>
     <color name="lab">#0B0B0B</color>
     <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/lab</item>
