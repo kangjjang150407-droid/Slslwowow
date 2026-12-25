@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowInsets
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -22,6 +23,7 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var files: GameFiles
     private lateinit var ai: AiManager
+    @Volatile private var opened = false // 게임 화면이 끝까지 열렸는지
     private val giveUpUpdate = Runnable {
         files.reset()
         toast("업데이트가 제대로 열리지 않아 설치 버전으로 되돌렸습니다.")
@@ -68,6 +70,7 @@ class MainActivity : Activity() {
     }
 
     private fun openGame() {
+        opened = false
         web.removeCallbacks(giveUpUpdate)
         if (files.updateName != null) web.postDelayed(giveUpUpdate, 15_000)
         web.loadUrl(HOME)
@@ -113,6 +116,17 @@ class MainActivity : Activity() {
         }
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = request.url.host != HOST
+
+        /** 메모리 부족 등으로 웹 화면이 죽으면 앱이 함께 꺼지지 않게 화면을 새로 연다. */
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            when {
+                opened -> { toast("화면이 멈춰 게임을 다시 열었습니다."); recreate() }
+                // 열리기도 전에 죽었다면 같은 일이 되풀이되므로 업데이트를 버리거나 끝낸다
+                files.updateName != null -> { files.reset(); toast("업데이트가 제대로 열리지 않아 설치 버전으로 되돌렸습니다."); recreate() }
+                else -> { toast("게임 화면을 열지 못했습니다. 안드로이드 시스템 WebView를 업데이트해 주세요."); finish() }
+            }
+            return true
+        }
     }
 
     /** 웹 게임이 AndroidApp 으로 부르는 기능 (js/app.js) */
@@ -124,7 +138,7 @@ class MainActivity : Activity() {
             .put("models", ai.describe()).toString()
 
         @JavascriptInterface
-        fun ready() { web.removeCallbacks(giveUpUpdate) }
+        fun ready() { opened = true; web.removeCallbacks(giveUpUpdate) }
 
         @JavascriptInterface
         fun loadAi(id: String) = ai.load(id)
