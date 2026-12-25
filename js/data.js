@@ -1,20 +1,55 @@
-// 게임 데이터: 약품과 수치 정의. 약품은 모두 가상이며, 여기에 항목을 추가하면 화면에 자동으로 나타난다.
+// 게임 데이터: 수치, 환상체, 실험. 환상체나 실험을 추가하면 화면에 자동으로 나타난다.
 var GameData = {
-  // 실험체 수치 (0~100)
+  // 파우스트의 수치 (0~100)
   stats: [
     { id: 'hp', name: '체력', start: 100 },
+    { id: 'sanity', name: '정신력', start: 80 },
     { id: 'mood', name: '기분', start: 50 },
-    { id: 'mutation', name: '변이', start: 0 },
   ],
-  // effects: 1칸당 수치 변화 / look: 1칸당 겉모습 변화 (size 는 배율에 더해지는 값)
-  drugs: [
-    { id: 'giggle', name: '깔깔 시럽', color: '#ff5d8f', hint: '기분이 좋아진다', effects: { mood: 15, hp: -5 }, look: {} },
-    { id: 'grow', name: '쑥쑥 용액', color: '#3a86ff', hint: '몸이 커진다', effects: { hp: -8, mutation: 8 }, look: { size: 0.08 } },
-    { id: 'shrink', name: '쪼꼬미 용액', color: '#8f4ad9', hint: '몸이 작아진다', effects: { hp: -8, mutation: 8 }, look: { size: -0.08 } },
-    { id: 'glitch', name: '수상한 원액', color: '#f0561d', hint: '변이가 크게 오른다', effects: { hp: -12, mood: -10, mutation: 20 }, look: {} },
-    { id: 'rest', name: '포근 회복제', color: '#12a594', hint: '체력을 되찾는다', effects: { hp: 15, mutation: -5 }, look: {} },
+  // 어느 환상체와 있든 할 수 있는 일
+  rest: { id: 'rest', name: '잠시 쉬기', hint: '조금 회복한다', effects: { hp: 6, sanity: 6, mood: 5 }, research: 0, line: '휴식도 실험 계획의 일부입니다. 파우스트가 그렇게 정했으니까요.' },
+  // 환상체: 한 번에 하나와 실험한다. 그림은 img/<id>.webp
+  // arrival: 나타날 때, scene: 실험할 때 AI 에게 알려 주는 상황 / line: AI 가 없을 때의 대사
+  abnormalities: [
+    // 저지른 잘못을 고해하면 정신력을 돌려주고, 거짓이면 기억을 지운다
+    {
+      id: 'skull',
+      name: '단 한번의 악과 수백 가지의 선행',
+      arrival: '가시관을 쓴 거대한 두개골이 십자가에 묶인 채 공중에 나타났다. 공격하지는 않는다.',
+      line: '떠 있는 두개골이군요. 먼저 공격하지는 않을 테니 파우스트는 관찰하겠습니다.',
+      experiments: [
+        { id: 'observe', name: '떨어져서 관찰하기', hint: '안전하지만 느리다', effects: { sanity: -6 }, research: 10,
+          scene: '파우스트가 떠 있는 두개골을 멀리서 관찰했다.', line: '부유 높이는 약 2미터로 일정하네요. 파우스트의 눈금은 정확합니다.' },
+        { id: 'record', name: '이빨 소리 녹음하기', hint: '정신력이 많이 깎인다', effects: { sanity: -14, mood: -5 }, research: 16,
+          scene: '파우스트가 두개골이 이빨을 딱딱거리는 소리를 가까이서 오래 녹음했다.', line: '불규칙해 보이지만 규칙이 있습니다. 파우스트만 알아들은 모양이군요.' },
+        { id: 'touch', name: '가시관 만져 보기', hint: '체력이 많이 깎인다', effects: { hp: -20, sanity: -4 }, research: 25,
+          scene: '파우스트가 두개골의 가시관을 맨손으로 만지다가 손을 찔렸다.', line: '가시의 경도는 확인했습니다. 피가 나는 것은 예상한 비용이에요.' },
+      ],
+      // happened: 지금까지 한 일(deeds)로 참인지 가린다 / heal: 회복되는 정신력. 무거운 죄일수록 크다
+      sins: [
+        { id: 'watch', text: '지켜보기만 하고 돕지 않았다', heal: 10, happened: d => d.done.includes('skull/observe') },
+        { id: 'noise', text: '신경을 긁는 소리를 억지로 듣게 했다', heal: 15, happened: d => d.done.includes('skull/record') },
+        { id: 'thorn', text: '가시관을 맨손으로 만지게 했다', heal: 25, happened: d => d.done.includes('skull/touch') },
+        { id: 'tired', text: '지친 것을 보고도 실험을 계속했다', heal: 30, happened: d => d.lowestHp < 60 },
+        { id: 'cruel', text: '쓰러지기 직전까지 몰아붙였다', heal: 45, happened: d => d.lowestHp < 30 },
+      ],
+    },
+    // 체력이나 정신력이 모자라면 캔을 주고, 둘 다 가득하면 파도로 쓸어 버린다
+    {
+      id: 'shrimp',
+      name: '뚜껑 따인 웰치어스',
+      arrival: '멜빵바지에 노란 장화를 신은 새우 인간이 나타나 캔 음료를 내밀 준비를 한다.',
+      line: '새우군요. 캔 음료를 권하는 새우. 파우스트도 처음 보는 표본입니다.',
+      canHeal: 20,
+      experiments: [
+        { id: 'observe', name: '떨어져서 관찰하기', hint: '안전하지만 느리다', effects: { sanity: -4 }, research: 10,
+          scene: '파우스트가 가만히 서 있는 새우 인간을 멀리서 관찰했다.', line: '눈을 깜빡이지 않네요. 파우스트와의 눈싸움은 무의미합니다.' },
+        { id: 'boots', name: '장화 벗겨 보기', hint: '걷어차일 수 있다', effects: { hp: -12, mood: 5 }, research: 16,
+          scene: '파우스트가 새우 인간의 노란 장화를 벗기려다 걷어차였다.', line: '발차기의 위력도 기록하겠습니다. 장화 속은… 다음 기회에 확인하죠.' },
+        { id: 'analyze', name: '음료 성분 분석하기', hint: '체력과 정신력이 깎인다', effects: { hp: -12, sanity: -14 }, research: 25,
+          scene: '파우스트가 정체 모를 음료를 직접 맛보며 성분을 분석했다.', line: '알려지지 않은 성분이 셋 있군요. 혀가 저린 것은 넷째 단서입니다.' },
+      ],
+    },
   ],
-  doses: [1, 2, 3],
-  sizeRange: [0.6, 1.2],
 };
 if (typeof module !== 'undefined') module.exports = GameData;

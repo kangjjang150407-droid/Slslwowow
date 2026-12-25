@@ -4,40 +4,69 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>파우스트 실험실</title>
-<meta name="claude:search" content="가상의 약품을 주사기로 실험체 파우스트에게 주입하고 반응을 관찰하는 비공식 팬 실험 게임의 기본 틀. 약품과 용량을 골라 주입하면 표정과 자세, 크기, 대사와 체력, 기분, 변이 수치가 바뀐다. 어두운 흑백 실험실 배경의 만화풍 시뮬레이션.">
+<meta name="claude:search" content="연구자 파우스트를 기이한 환상체와 한 방에 두고 실험하는 비공식 팬 게임. 환상체를 고르고 실험을 지시해 체력과 정신력이 바닥나기 전에 모든 연구도를 채운다. 두개골에게 고해하거나 새우에게 캔을 받아 회복한다. 어두운 흑백 실험실 배경의 만화풍 시뮬레이션.">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <header>
   <h1>파우스트 실험실</h1>
-  <button id="reset" type="button">새 실험체</button>
+  <button id="reset" type="button">처음부터</button>
 </header>
 <main>
   <section id="stage" aria-label="실험체">
+    <div id="abno" hidden><img alt=""></div>
     <div id="figure">
       <img id="stand" alt="">
-      <svg id="syringe" viewBox="0 0 104 34" aria-hidden="true">
-        <path class="needle" d="M2 17H47"/>
-        <rect class="tube" x="47" y="3" width="44" height="28" rx="4"/>
-        <rect id="liquid" x="50" y="6" width="38" height="22"/>
-        <path class="needle" d="M91 17H100M100 4V30"/>
-      </svg>
     </div>
+    <div id="cans" aria-hidden="true"></div>
+    <div id="wave" aria-hidden="true"></div>
     <p id="message" role="status"></p>
   </section>
   <section id="panel" aria-label="조작판">
     <div id="stats"></div>
-    <fieldset><legend>약품</legend><div id="drugs"></div></fieldset>
-    <fieldset><legend>용량</legend><div id="doses"></div></fieldset>
-    <button id="inject" type="button">주입하기</button>
+    <section>
+      <h2>함께 실험할 환상체</h2>
+      <div id="partners"></div>
+    </section>
+    <section id="lab" hidden>
+      <h2>실험</h2>
+      <div id="experiments"></div>
+    </section>
+    <section id="confession" hidden>
+      <h2>고해</h2>
+      <p>저지른 잘못을 고해하면 정신력이 돌아옵니다. 하지 않은 일을 고해하면 기억을 잃습니다.</p>
+      <div id="sins"></div>
+    </section>
+    <section id="vending" hidden>
+      <h2>캔 음료</h2>
+      <p>체력이 모자라면 정신력을 채우는 붉은 캔을, 정신력이 모자라면 체력을 채우는 보라색 캔을 줍니다. 둘 다 가득할 때는 받지 마세요.</p>
+      <button id="take-can" type="button">캔 받기</button>
+    </section>
+    <section id="talk" hidden>
+      <form id="talk-form"><input id="talk-text" maxlength="200" autocomplete="off" placeholder="파우스트에게 말 걸기" aria-label="파우스트에게 할 말"><button>말하기</button></form>
+    </section>
     <h2>실험 기록</h2>
     <ol id="log"></ol>
+    <section id="app" hidden>
+      <h2>로컬 AI</h2>
+      <p>모델은 처음 한 번 와이파이로 내려받고, 대화는 이 휴대폰 밖으로 나가지 않습니다.</p>
+      <div class="row"><select id="ai-model" aria-label="AI 모델"></select><button id="ai-load" type="button">AI 켜기</button></div>
+      <progress id="ai-progress" max="1" hidden></progress>
+      <p id="ai-status" role="status"></p>
+      <h2>업데이트</h2>
+      <p id="app-version"></p>
+      <div class="row"><button id="update-pick" type="button">JSON 파일 올리기</button><button id="update-reset" type="button" hidden>설치 버전으로 되돌리기</button></div>
+      <p id="update-status" role="status"></p>
+    </section>
     <small>림버스 컴퍼니(Project Moon)의 캐릭터를 빌린 비공식 팬 게임입니다.</small>
   </section>
 </main>
 <script src="js/data.js"></script>
 <script src="js/character.js"></script>
 <script src="js/game.js"></script>
+<script src="ai/faust.js"></script>
+<script src="ai/reaction.js"></script>
+<script src="js/app.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>

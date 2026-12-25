@@ -1,34 +1,113 @@
 // 게임 규칙 테스트: node --test
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
 const Data = require('../js/data.js');
 const Game = require('../js/game.js');
+const Character = require('../js/character.js');
 
-test('용량에 비례해 수치가 변하고 원래 상태는 그대로다', () => {
-  const before = Game.create();
-  const after = Game.inject(before, 'grow', 2);
-  assert.deepEqual(after.stats, { hp: 84, mood: 50, mutation: 16 });
+const start = partner => Game.meet(Game.create(), partner);
+const run = (state, ...ids) => ids.reduce(Game.experiment, state);
+const withStats = (state, stats) => ({ ...state, stats: { ...state.stats, ...stats } });
+
+test('실험하면 수치와 그 환상체의 연구도가 변하고 원래 상태는 그대로다', () => {
+  const before = start('skull');
+  const after = run(before, 'touch');
+  assert.deepEqual(after.stats, { hp: 80, sanity: 76, mood: 50 });
+  assert.deepEqual(after.research, { skull: 25, shrimp: 0 });
+  assert.deepEqual(after.log, [{ partner: 'skull', id: 'touch' }]);
   assert.equal(before.stats.hp, 100);
-  assert.deepEqual(after.log, [{ drugId: 'grow', dose: 2 }]);
 });
 
-test('어떤 약품이든 수치와 크기가 범위를 벗어나지 않는다', () => {
-  for (const drug of Data.drugs) {
-    let s = Game.create();
-    for (let i = 0; i < 50; i++) s = Game.inject(s, drug.id, 3);
-    for (const v of Object.values(s.stats)) assert.ok(v >= 0 && v <= 100);
-    assert.ok(s.size >= Data.sizeRange[0] && s.size <= Data.sizeRange[1]);
+test('환상체가 없으면 실험하지 않고, 없는 실험은 거부한다', () => {
+  const alone = Game.create();
+  assert.equal(run(alone, 'observe'), alone);
+  assert.throws(() => run(start('skull'), 'boots'));
+  assert.throws(() => start('없음'));
+});
+
+test('모든 실험을 반복해도 수치가 범위를 벗어나지 않는다', () => {
+  for (const a of Data.abnormalities) for (const e of [...a.experiments, Data.rest]) {
+    let s = start(a.id);
+    for (let i = 0; i < 50; i++) s = run(s, e.id);
+    for (const v of [...Object.values(s.stats), ...Object.values(s.research)]) assert.ok(v >= 0 && v <= 100);
   }
 });
 
-test('체력이 0이 되면 끝나고 더 주입되지 않는다', () => {
-  let s = Game.create();
-  while (!s.over) s = Game.inject(s, 'glitch', 3);
-  assert.equal(s.stats.hp, 0);
-  assert.equal(Game.inject(s, 'rest', 1), s);
+test('체력이 0이 되면 쓰러지고 더 실험하지 않는다', () => {
+  const s = run(withStats(start('skull'), { hp: 10 }), 'touch');
+  assert.equal(s.end, 'faint');
+  assert.equal(run(s, 'rest'), s);
+  assert.equal(Game.meet(s, 'shrimp'), s);
 });
 
-test('잘못된 약품과 용량은 거부한다', () => {
-  assert.throws(() => Game.inject(Game.create(), '없음', 1));
-  assert.throws(() => Game.inject(Game.create(), 'rest', 99));
+test('정신력이 0이면 체력 피해가 두 배다', () => {
+  assert.equal(run(withStats(start('skull'), { sanity: 0 }), 'touch').stats.hp, 60);
+  assert.equal(run(withStats(start('skull'), { sanity: 0, hp: 50 }), 'rest').stats.hp, 56);
+});
+
+test('모든 환상체의 연구도를 채우면 완료다', () => {
+  const s = { ...start('skull'), research: { skull: 90, shrimp: 100 } };
+  assert.equal(run(s, 'observe').end, 'clear');
+  assert.equal(run({ ...s, research: { skull: 90, shrimp: 99 } }, 'observe').end, null);
+});
+
+test('환상체의 도움을 받으면 완료할 수 있다', () => {
+  let s = start('skull');
+  s = run(s, 'touch', 'touch', 'record');
+  for (const sin of ['thorn', 'noise']) s = Game.confess(s, sin).state;
+  s = run(s, 'touch', 'observe');
+  s = Game.meet(s, 'shrimp');
+  for (let i = 0; i < 4; i++) s = run(Game.takeCan(s).state, 'analyze');
+  assert.equal(s.end, 'clear');
+});
+
+test('참된 고해는 죄가 무거울수록 정신력을 많이 돌려준다', () => {
+  const s = withStats(run(start('skull'), 'observe', 'touch'), { sanity: 30 });
+  const light = Game.confess(s, 'watch');
+  assert.equal(light.result, 'true');
+  assert.equal(light.state.stats.sanity, 40);
+  assert.equal(Game.confess(s, 'thorn').state.stats.sanity, 55);
+  assert.equal(Game.confess(light.state, 'watch').result, null);
+});
+
+test('거짓 고해는 기록을 지우지만 실제로 한 일은 남는다', () => {
+  const s = run(start('skull'), 'observe');
+  const lie = Game.confess(s, 'cruel');
+  assert.equal(lie.result, 'false');
+  assert.deepEqual(lie.state.log, []);
+  assert.deepEqual(lie.state.stats, s.stats);
+  assert.equal(Game.confess(lie.state, 'watch').result, 'true');
+  assert.equal(Game.confess(Game.meet(s, 'shrimp'), 'watch').result, null);
+});
+
+test('새우는 모자란 수치에 따라 캔을 준다', () => {
+  const at = (hp, sanity) => {
+    const { state, cans } = Game.takeCan(withStats(start('shrimp'), { hp, sanity }));
+    return [cans, state.stats.hp, state.stats.sanity];
+  };
+  assert.deepEqual(at(50, 100), [['red'], 50, 100]);
+  assert.deepEqual(at(100, 50), [['purple'], 100, 50]);
+  assert.deepEqual(at(50, 50), [['red', 'purple'], 70, 70]);
+});
+
+test('체력과 정신력이 모두 가득하면 파도에 휩쓸려 끝난다', () => {
+  const { state, cans } = Game.takeCan(withStats(start('shrimp'), { hp: 100, sanity: 100 }));
+  assert.deepEqual(cans, []);
+  assert.equal(state.end, 'gone');
+  assert.equal(Game.takeCan(start('skull')).cans, null);
+});
+
+test('상태에 맞는 스탠딩을 고르고 그림 파일이 모두 있다', () => {
+  assert.equal(Character.stand(Game.create()), 'calm');
+  assert.equal(Character.stand(Game.create(), true), 'explain');
+  assert.equal(Character.stand(run(start('skull'), 'observe')), 'explain');
+  assert.equal(Character.stand(run(start('skull'), 'rest')), 'smirk');
+  assert.equal(Character.stand(withStats(start('skull'), { mood: 70 })), 'smile');
+  assert.equal(Character.stand(withStats(start('skull'), { hp: 30 })), 'pain');
+  assert.equal(Character.stand(withStats(start('skull'), { sanity: 10 })), 'worn');
+  assert.equal(Character.stand({ ...start('skull'), end: 'clear' }), 'laugh');
+  for (const name of [...Object.keys(Character.stands), ...Data.abnormalities.map(a => a.id)]) {
+    assert.ok(fs.existsSync(`${__dirname}/../img/${name}.webp`), name);
+  }
 });

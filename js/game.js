@@ -1,32 +1,82 @@
 // 게임 규칙: 화면과 무관한 순수 함수만 둔다. 상태는 항상 새 객체로 돌려준다.
 var Game = (function () {
   const data = typeof module !== 'undefined' ? require('./data.js') : GameData;
-  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+  const clamp = v => Math.min(100, Math.max(0, v));
+  const abnormality = id => data.abnormalities.find(a => a.id === id);
 
   function create() {
-    const stats = {};
-    data.stats.forEach(s => { stats[s.id] = s.start; });
-    return { stats, size: 1, color: null, log: [], over: false };
-  }
-
-  function inject(state, drugId, dose) {
-    const drug = data.drugs.find(d => d.id === drugId);
-    if (!drug) throw new Error('알 수 없는 약품: ' + drugId);
-    if (!data.doses.includes(dose)) throw new Error('잘못된 용량: ' + dose);
-    if (state.over) return state;
-
-    const stats = { ...state.stats };
-    for (const id in drug.effects) stats[id] = clamp(stats[id] + drug.effects[id] * dose, 0, 100);
-    // TODO: 약품 조합 반응, 시간에 따른 약효 감소를 여기에 추가
     return {
-      stats,
-      size: clamp(state.size + (drug.look.size || 0) * dose, ...data.sizeRange),
-      color: drug.color,
-      log: [...state.log, { drugId, dose }],
-      over: stats.hp <= 0,
+      stats: Object.fromEntries(data.stats.map(s => [s.id, s.start])),
+      research: Object.fromEntries(data.abnormalities.map(a => [a.id, 0])),
+      partner: null, // 함께 있는 환상체
+      log: [],
+      // 실제로 한 일. 기억(log)을 잃어도 남아서 고해의 참거짓을 가린다
+      deeds: { done: [], lowestHp: 100 },
+      confessed: [],
+      end: null, // 'faint' 쓰러짐 | 'gone' 파도에 휩쓸림 | 'clear' 연구 완료
     };
   }
 
-  return { create, inject };
+  // id 가 null 이면 돌려보낸다
+  function meet(state, id) {
+    if (id !== null && !abnormality(id)) throw new Error('알 수 없는 환상체: ' + id);
+    return state.end ? state : { ...state, partner: id };
+  }
+
+  function findExperiment(partner, id) {
+    return id === data.rest.id ? data.rest : abnormality(partner).experiments.find(e => e.id === id);
+  }
+
+  function experiment(state, id) {
+    if (state.end || !state.partner) return state;
+    const { partner } = state;
+    const plan = findExperiment(partner, id);
+    if (!plan) throw new Error('알 수 없는 실험: ' + id);
+    const broken = state.stats.sanity <= 0; // 정신력이 바닥나면 체력 피해가 두 배
+    const stats = { ...state.stats };
+    for (const key in plan.effects) {
+      let change = plan.effects[key];
+      if (broken && key === 'hp' && change < 0) change *= 2;
+      stats[key] = clamp(stats[key] + change);
+    }
+    const research = { ...state.research, [partner]: clamp(state.research[partner] + plan.research) };
+    const clear = Object.values(research).every(v => v >= 100);
+    return {
+      ...state,
+      stats,
+      research,
+      log: [...state.log, { partner, id }],
+      deeds: {
+        done: [...new Set([...state.deeds.done, `${partner}/${id}`])],
+        lowestHp: Math.min(state.deeds.lowestHp, stats.hp),
+      },
+      end: stats.hp <= 0 ? 'faint' : clear ? 'clear' : null,
+    };
+  }
+
+  // 같은 죄는 한 번만 고해할 수 있다. result: 'true' | 'false' | null(받아 주지 않음)
+  function confess(state, sinId) {
+    const sin = abnormality('skull').sins.find(s => s.id === sinId);
+    if (!sin) throw new Error('알 수 없는 죄: ' + sinId);
+    if (state.end || state.partner !== 'skull' || state.confessed.includes(sinId)) return { state, result: null };
+    if (!sin.happened(state.deeds)) return { state: { ...state, log: [] }, result: 'false' };
+    const stats = { ...state.stats, sanity: clamp(state.stats.sanity + sin.heal) };
+    return { state: { ...state, stats, confessed: [...state.confessed, sinId] }, result: 'true' };
+  }
+
+  // 캔 받기. cans: 받은 캔 ('red' 는 정신력, 'purple' 은 체력). 비어 있으면 파도에 휩쓸린 것이다
+  function takeCan(state) {
+    if (state.end || state.partner !== 'shrimp') return { state, cans: null };
+    const { hp, sanity } = state.stats;
+    const { canHeal } = abnormality('shrimp');
+    const cans = [];
+    const stats = { ...state.stats };
+    if (hp < 100) { cans.push('red'); stats.sanity = clamp(sanity + canHeal); }
+    if (sanity < 100) { cans.push('purple'); stats.hp = clamp(hp + canHeal); }
+    if (!cans.length) return { state: { ...state, end: 'gone' }, cans };
+    return { state: { ...state, stats }, cans };
+  }
+
+  return { create, meet, experiment, findExperiment, confess, takeCan };
 })();
 if (typeof module !== 'undefined') module.exports = Game;

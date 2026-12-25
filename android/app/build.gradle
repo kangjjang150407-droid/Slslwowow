@@ -1,4 +1,10 @@
-plugins { id 'com.android.application' }
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// 게임과 앱이 같은 버전 번호를 쓴다. JSON 업데이트의 새 버전 판단에도 쓰인다
+def gameVersion = new groovy.json.JsonSlurper().parse(new File(rootDir.parentFile, 'version.json'))
 
 android {
     namespace 'com.serumlab.game'
@@ -7,9 +13,12 @@ android {
         applicationId 'com.serumlab.game'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '0.1.0'
+        versionCode gameVersion.version
+        versionName gameVersion.name
+        // AI 엔진이 지원하는 64비트 기기 전용 (x86_64 는 PC 의 가상 기기)
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
     }
+    buildFeatures { buildConfig true }
     signingConfigs {
         // 테스트용 공개 키. 저장소에 고정해 두어야 어디서 빌드해도 기존 앱 위에 업데이트할 수 있다.
         // TODO: 스토어 출시 때는 비공개 키로 만든 별도 서명 설정을 사용
@@ -25,6 +34,10 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+kotlin { jvmToolchain(21); compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
+
+dependencies { implementation 'com.google.ai.edge.litertlm:litertlm-android:0.19.1' } // 0.20 부터는 자바 25용이라 이 빌드 도구로 묶을 수 없다
 
 // 웹 게임 원본을 빌드할 때마다 앱에 담는다. 게임 수정은 저장소 최상위 파일에서만 한다.
 abstract class CopyWebGame extends DefaultTask {
@@ -45,7 +58,7 @@ abstract class CopyWebGame extends DefaultTask {
 }
 
 def copyWebGame = tasks.register('copyWebGame', CopyWebGame) {
-    source.from(fileTree(rootDir.parentFile) { include 'index.html', 'css/**', 'js/**', 'img/**', 'fonts/**' })
+    source.from(fileTree(rootDir.parentFile) { include 'index.html', 'css/**', 'js/**', 'img/**', 'fonts/**', 'ai/faust.js', 'ai/reaction.js' })
 }
 androidComponents.onVariants(androidComponents.selector().all()) { variant ->
     variant.sources.assets.addGeneratedSourceDirectory(copyWebGame) { it.outputDir }

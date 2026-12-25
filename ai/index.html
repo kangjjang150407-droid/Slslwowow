@@ -13,7 +13,7 @@ body{height:100vh}
 header{background:#0b0b0b}
 main{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);width:100%;min-height:0}
 #stand{background:#0b0b0b url(../img/lab.webp) 50% 100%/cover}
-#stand img{display:block;width:100%;height:100%;padding-top:16px;object-fit:contain;object-position:50% 100%}
+#stand img{position:static;display:block;width:100%;height:100%;padding-top:16px;object-fit:contain;object-position:50% 100%}
 #desk{display:flex;flex-direction:column;gap:16px;padding:16px;overflow-y:auto;background:var(--paper)}
 button,input,select{border:2px solid #6b6c6a;background:var(--soft);color:var(--ink)}
 form,.row{display:flex;flex-wrap:wrap;gap:8px}
@@ -37,7 +37,7 @@ progress{width:100%;accent-color:var(--red)}
   <div class="row"><select id="model" aria-label="AI 모델"></select><button id="load" type="button">AI 불러오기</button></div>
   <progress id="progress" max="1" value="0" hidden></progress>
   <p id="status" role="status"></p>
-  <div class="row" id="drugs"></div>
+  <div class="row" id="experiments"></div>
   <ol id="chat" aria-live="polite"></ol>
   <form id="form"><input id="text" maxlength="200" autocomplete="off" placeholder="파우스트에게 말 걸기" aria-label="파우스트에게 할 말"><button>말하기</button></form>
   <small>림버스 컴퍼니(Project Moon)의 캐릭터를 빌린 비공식 팬 시험판이며, 대사는 AI가 만듭니다.</small>
@@ -51,12 +51,12 @@ progress{width:100%;accent-color:var(--red)}
 <script type="module">
 import { MODELS, loadEngine } from './engine.js';
 const $ = id => document.getElementById(id);
-const DOSE = 2;
-let state = Game.create();
+const partner = GameData.abnormalities[0];
+let state = Game.meet(Game.create(), partner.id);
 let chat = null;
 
 $('model').innerHTML = MODELS.map(m => `<option value="${m.id}">${m.name}, 메모리 ${m.memory}</option>`).join('');
-$('drugs').innerHTML = GameData.drugs.map(d => `<button type="button" data-drug="${d.id}">${d.name}</button>`).join('');
+$('experiments').innerHTML = partner.experiments.map(e => `<button type="button" value="${e.id}">${e.name}</button>`).join('');
 
 // 표정이 바뀔 때 깜빡이지 않도록 미리 받아 둔다
 for (const name in Character.stands) new Image().src = `../img/${name}.webp`;
@@ -68,7 +68,7 @@ function showStand(talking) {
 }
 
 function setBusy(busy) {
-  document.querySelectorAll('#drugs button, #form button, #text').forEach(e => { e.disabled = busy || !chat; });
+  document.querySelectorAll('#experiments button, #form button, #text').forEach(e => { e.disabled = busy || !chat; });
 }
 function add(kind, text) {
   const li = document.createElement('li');
@@ -102,7 +102,7 @@ $('load').addEventListener('click', async () => {
     // ?timeout=초 로 대기 시간을 늘려 느린 기기에서도 시험할 수 있다
     const seconds = Number(new URLSearchParams(location.search).get('timeout')) || 15;
     chat = Reaction.create(generate, { timeoutMs: seconds * 1000 });
-    $('status').textContent = '준비됐습니다. 약품을 고르거나 말을 걸어 보세요.';
+    $('status').textContent = '준비됐습니다. 실험을 고르거나 말을 걸어 보세요.';
   } catch (e) {
     console.error(e);
     $('status').textContent = `불러오지 못했습니다. ${e.message}`;
@@ -111,13 +111,13 @@ $('load').addEventListener('click', async () => {
   $('progress').hidden = true;
   setBusy(false);
 });
-$('drugs').addEventListener('click', e => {
-  const id = e.target.dataset.drug;
-  if (!id) return;
-  if (state.over) state = Game.create(); // 기절한 뒤에는 새 실험체로 이어 간다
-  state = Game.inject(state, id, DOSE);
+$('experiments').addEventListener('click', e => {
+  const plan = partner.experiments.find(x => x.id === e.target.value);
+  if (!plan) return;
+  if (state.end) state = Game.meet(Game.create(), partner.id); // 끝난 뒤에는 처음부터 이어 간다
+  state = Game.experiment(state, plan.id);
   showStand(false);
-  ask(`${e.target.textContent} ${DOSE}칸 주입`, () => chat.inject(state));
+  ask(plan.name, () => chat.event(plan.scene, state, plan.line));
 });
 $('form').addEventListener('submit', e => {
   e.preventDefault();
